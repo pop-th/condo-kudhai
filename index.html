@@ -18,7 +18,13 @@
         <span class="bg-blue-600 text-white font-bold px-3 py-1 rounded-lg text-lg">CONDO</span>
         <span class="font-semibold text-xl text-slate-800">KUDHAI</span>
       </div>
-      <div class="text-sm text-slate-500">อัปเดตห้องว่าง Real-time</div>
+      <div id="realtimeStatusWrapper" class="flex items-center gap-2 text-sm text-slate-500" title="กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล">
+        <span class="relative flex h-2.5 w-2.5">
+          <span id="realtimeDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+          <span id="realtimeDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+        </span>
+        <span>อัปเดตห้องว่าง Real-time</span>
+      </div>
     </div>
   </header>
 
@@ -137,6 +143,27 @@
     let allCondos = [];
     let transitMap = {};
 
+    function setConnectionStatus(state) {
+      const dot = document.getElementById("realtimeDot");
+      const ping = document.getElementById("realtimeDotPing");
+      const wrapper = document.getElementById("realtimeStatusWrapper");
+      if (!dot || !ping || !wrapper) return;
+
+      if (state === "connected") {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        wrapper.title = "เชื่อมต่อกับฐานข้อมูลสำเร็จ";
+      } else if (state === "error") {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500";
+        ping.className = "hidden";
+        wrapper.title = "ไม่สามารถเชื่อมต่อฐานข้อมูลได้";
+      } else {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+        wrapper.title = "กำลังเชื่อมต่อฐานข้อมูล...";
+      }
+    }
+
     function updateLastUpdatedLabel() {
       const el = document.getElementById("lastUpdatedText");
       if (!el) return;
@@ -149,8 +176,10 @@
     }
 
     async function init() {
+      setConnectionStatus("connecting");
       try {
         const res = await fetch(API_URL);
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const data = await res.json();
         allCondos = data.condos || [];
         const opts = data.options || {};
@@ -163,8 +192,10 @@
         onLineChange();
         applyFilters();
         updateLastUpdatedLabel();
+        setConnectionStatus("connected");
       } catch (err) {
         console.error(err);
+        setConnectionStatus("error");
         document.getElementById("loading").innerHTML = "โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบ Web App URL และการตั้งค่าสิทธิ์ Anyone";
       } finally {
         document.getElementById("loading").classList.add("hidden");
