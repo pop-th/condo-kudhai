@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>คอนโดคัดให้ - ค้นหาคอนโดเช่า-ซื้อ</title>
+  <title>คอนโดคัดให้ - ค้นหาห้องว่าง</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -27,16 +27,14 @@
       <h1 class="text-2xl md:text-3xl font-semibold mb-6">ค้นหาคอนโดที่ใช่ ทั้งเช่าและซื้อ</h1>
 
       <div class="bg-white text-slate-800 p-5 rounded-xl shadow-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Keyword -->
         <div class="lg:col-span-2">
           <label class="block text-xs font-medium text-slate-500 mb-1">ค้นหาชื่อโครงการ / รหัสทรัพย์</label>
-          <input type="text" id="filterKeyword" oninput="applyFilters()" placeholder="เช่น Maru, ลาดพร้าว, CD-001..."
+          <input type="text" id="filterKeyword" oninput="applyFilters()" placeholder="เช่น Maru, ลาดพร้าว, CD-0001..."
             class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
         </div>
 
-        <!-- Listing Type -->
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1">ประเภทธุรกรรม</label>
+          <label class="block text-xs font-medium text-slate-500 mb-1">ประเภท</label>
           <select id="filterType" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
             <option value="">ทั้งหมด (เช่า & ซื้อ)</option>
             <option value="Rent">เช่า (Rent)</option>
@@ -44,7 +42,6 @@
           </select>
         </div>
 
-        <!-- Pet Friendly -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">การเลี้ยงสัตว์</label>
           <select id="filterPet" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -52,7 +49,6 @@
           </select>
         </div>
 
-        <!-- Zone -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">โซน / ย่าน</label>
           <select id="filterZone" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -60,7 +56,6 @@
           </select>
         </div>
 
-        <!-- Transit Line -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">สายรถไฟฟ้า</label>
           <select id="filterLine" onchange="onLineChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -68,7 +63,6 @@
           </select>
         </div>
 
-        <!-- Station (Dependent on Transit Line) -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">สถานีรถไฟฟ้า</label>
           <select id="filterStation" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -76,7 +70,6 @@
           </select>
         </div>
 
-        <!-- Room Type & Max Price -->
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">รูปแบบห้อง</label>
           <select id="filterRoomType" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -91,23 +84,29 @@
         </div>
 
         <div class="lg:col-span-2 flex items-end justify-end gap-2">
-          <button onclick="resetFilters()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">ล้างตัวกรอง</button>
-          <button onclick="applyFilters()" class="px-6 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow">ค้นหาห้องว่าง</button>
+          <button type="button" onclick="resetFilters()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">ล้างตัวกรอง</button>
+          <button type="button" onclick="applyFilters()" class="px-6 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow">ค้นหาห้องว่าง</button>
         </div>
       </div>
     </div>
   </section>
 
   <main class="max-w-7xl mx-auto px-4 py-8">
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
       <h2 class="text-lg font-semibold text-slate-700">รายการห้องว่าง (<span id="resultCount">0</span> รายการ)</h2>
-      <select id="sortOrder" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
-        <option value="newest">เรียงตามรายการล่าสุด</option>
-        <option value="rent_asc">ราคาเช่า: ต่ำ - สูง</option>
-        <option value="rent_desc">ราคาเช่า: สูง - ต่ำ</option>
-        <option value="sale_asc">ราคาขาย: ต่ำ - สูง</option>
-        <option value="sale_desc">ราคาขาย: สูง - ต่ำ</option>
-      </select>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="lastUpdatedText" class="text-xs text-slate-400">อัปเดตล่าสุด: -</span>
+        <button type="button" onclick="refreshCondos()" class="border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg px-3 py-1.5 text-sm bg-white">
+          🔄 รีเฟรชข้อมูล
+        </button>
+        <select id="sortOrder" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+          <option value="newest">เรียงตามรายการล่าสุด</option>
+          <option value="rent_asc">ราคาเช่า: ต่ำ - สูง</option>
+          <option value="rent_desc">ราคาเช่า: สูง - ต่ำ</option>
+          <option value="sale_asc">ราคาขาย: ต่ำ - สูง</option>
+          <option value="sale_desc">ราคาขาย: สูง - ต่ำ</option>
+        </select>
+      </div>
     </div>
 
     <div id="loading" class="text-center py-20 text-slate-500">
@@ -122,18 +121,32 @@
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="sticky top-0 bg-white px-6 py-4 border-b flex justify-between items-center z-10">
         <span id="modalId" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded"></span>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
       </div>
       <div id="modalContent" class="p-6"></div>
     </div>
   </div>
 
   <script>
-    // *** วาง Web App URL ของคุณที่นี่ ***
+    // ==========================================
+    // *** ตั้งค่า 2 บรรทัดนี้ให้ตรงกับของคุณ ***
+    // ==========================================
     const API_URL = "https://script.google.com/macros/s/AKfycbyyitmRGk04S1IyiAjr93nH1hVE1o2b-wQ-ydCTSVf94hkBdQzZolvz-77yXH8JKwzO/exec";
+    const DEFAULT_MESSENGER_URL = "https://m.me/condokudhai";
 
     let allCondos = [];
     let transitMap = {};
+
+    function updateLastUpdatedLabel() {
+      const el = document.getElementById("lastUpdatedText");
+      if (!el) return;
+      const nowStr = new Date().toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      el.innerText = `อัปเดตล่าสุด: ${nowStr}`;
+    }
 
     async function init() {
       try {
@@ -149,12 +162,22 @@
         fillSelect("filterPet", opts.petPolicies || [], "ทั้งหมด");
         onLineChange();
         applyFilters();
+        updateLastUpdatedLabel();
       } catch (err) {
         console.error(err);
         document.getElementById("loading").innerHTML = "โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบ Web App URL และการตั้งค่าสิทธิ์ Anyone";
       } finally {
         document.getElementById("loading").classList.add("hidden");
       }
+    }
+
+    async function refreshCondos() {
+      document.getElementById("loading").innerHTML = `
+        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3"></div>
+        กำลังอัปเดตข้อมูลห้องว่าง...
+      `;
+      document.getElementById("loading").classList.remove("hidden");
+      await init();
     }
 
     function fillSelect(id, items, defaultLabel) {
@@ -165,7 +188,6 @@
       });
     }
 
-    // เมื่อเปลี่ยนสายรถไฟฟ้า ให้กรองเฉพาะสถานีของสายนั้น
     function onLineChange() {
       const selectedLine = document.getElementById("filterLine").value;
       let stations = [];
@@ -239,6 +261,28 @@
       return html || `<div class="text-slate-400">สอบถามราคา</div>`;
     }
 
+    function buildMessengerLink(item) {
+      const rawContact = item.Direct_contact || item.Contact_Line || "";
+      const baseUrl = String(rawContact).trim() || DEFAULT_MESSENGER_URL;
+      const msg = encodeURIComponent(`สนใจห้องรหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`);
+      const separator = baseUrl.includes("?") ? "&" : "?";
+      return `${baseUrl}${separator}text=${msg}`;
+    }
+
+    function getCardListingBadge(listingType) {
+      const normalized = String(listingType || "").trim();
+      if (normalized === "Sale & Rent" || normalized === "Rent & Sale") {
+        return `<span class="absolute top-3 right-3 bg-purple-600 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">${normalized}</span>`;
+      }
+      if (normalized === "Rent") {
+        return `<span class="absolute top-3 right-3 bg-blue-600 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">${normalized}</span>`;
+      }
+      if (normalized === "Sale") {
+        return `<span class="absolute top-3 right-3 bg-emerald-600 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">${normalized}</span>`;
+      }
+      return `<span class="absolute top-3 right-3 bg-slate-700 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">${normalized || "-"}</span>`;
+    }
+
     function renderCards(list) {
       document.getElementById("resultCount").innerText = list.length;
       const grid = document.getElementById("condoGrid");
@@ -260,7 +304,7 @@
             <div class="relative h-52 bg-slate-200 cursor-pointer" onclick='openModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
               <img src="${img}" alt="${item.Project_Name}" class="w-full h-full object-cover">
               <span class="absolute top-3 left-3 bg-slate-900/80 text-white text-xs px-2.5 py-1 rounded-md font-medium">${item.ID}</span>
-              <span class="absolute top-3 right-3 bg-blue-600 text-white text-xs px-2.5 py-1 rounded-md font-medium">${item.Listing_Type}</span>
+              ${getCardListingBadge(item.Listing_Type)}
             </div>
             <div class="p-4 flex-1 flex flex-col justify-between">
               <div>
@@ -278,7 +322,7 @@
               </div>
               <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
                 <div>${formatPrice(item.Rent_Price, item.Sale_Price)}</div>
-                <button onclick='openModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'
+                <button type="button" onclick='openModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'
                   class="text-sm bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-lg font-medium">
                   ดูรายละเอียด
                 </button>
@@ -289,25 +333,56 @@
       });
     }
 
+    function selectPreviewImage(url, btnEl) {
+      const mainImg = document.getElementById("modalMainImage");
+      if (mainImg) mainImg.src = url;
+      document.querySelectorAll(".modal-thumb").forEach(el => {
+        el.classList.remove("ring-2", "ring-blue-600", "opacity-100");
+        el.classList.add("opacity-70");
+      });
+      if (btnEl) {
+        btnEl.classList.remove("opacity-70");
+        btnEl.classList.add("ring-2", "ring-blue-600", "opacity-100");
+      }
+    }
+
     function openModal(item) {
       document.getElementById("modalId").innerText = `รหัสทรัพย์: ${item.ID} | ${item.Listing_Type}`;
       const gallery = item.Gallery_Images ? String(item.Gallery_Images).split(",").map(s => s.trim()).filter(Boolean) : [];
       const allImages = [item.Cover_Image, ...gallery].filter(Boolean);
 
-      const imagesHtml = allImages.map(url => `<img src="${url}" class="w-full h-64 object-cover rounded-lg mb-3">`).join("");
+      const firstImg = allImages[0] || "https://via.placeholder.com/800x500?text=No+Image";
+      const thumbsHtml = allImages.length > 1
+        ? `<div class="flex gap-2 overflow-x-auto pb-2 mt-2">
+            ${allImages.map((url, idx) => `
+              <button type="button" onclick="selectPreviewImage('${url}', this)"
+                class="modal-thumb shrink-0 w-20 h-16 rounded-lg overflow-hidden border transition ${idx === 0 ? 'ring-2 ring-blue-600 opacity-100' : 'opacity-70 hover:opacity-100'}">
+                <img src="${url}" class="w-full h-full object-cover">
+              </button>
+            `).join("")}
+           </div>`
+        : "";
+
       const highlightsHtml = item.Highlights
         ? String(item.Highlights).split(",").map(h => `<span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-md">✓ ${h.trim()}</span>`).join("")
         : "";
+
+      const messengerUrl = buildMessengerLink(item);
 
       document.getElementById("modalContent").innerHTML = `
         <h2 class="text-2xl font-bold text-slate-800 mb-1">${item.Project_Name}</h2>
         <p class="text-sm text-slate-500 mb-4">โซน: ${item.Zone || "-"} | ใกล้: ${item.Station || "-"} (${item.Transit_Distance || "-"})</p>
 
+        <div class="mb-5">
+          <img id="modalMainImage" src="${firstImg}" class="w-full h-72 sm:h-80 object-cover rounded-xl border bg-slate-100">
+          ${thumbsHtml}
+        </div>
+
         <div class="bg-slate-50 p-4 rounded-xl mb-5 flex flex-wrap justify-between items-center gap-4 border">
           <div>${formatPrice(item.Rent_Price, item.Sale_Price)}</div>
-          <a href="${item.Contact_Line || '#'}" target="_blank"
-            class="bg-green-500 hover:bg-green-600 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm">
-            💬 สนใจห้องนี้ ทัก LINE แอดมิน
+          <a href="${messengerUrl}" target="_blank" rel="noopener noreferrer"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm flex items-center gap-2">
+            💬 สนใจห้องนี้ ทักแชท Facebook
           </a>
         </div>
 
@@ -323,14 +398,9 @@
           <div class="flex flex-wrap gap-2">${highlightsHtml}</div>
         </div>
 
-        <div class="mb-6">
+        <div>
           <h4 class="font-semibold text-sm mb-1">รายละเอียดเพิ่มเติม</h4>
           <p class="text-sm text-slate-600 whitespace-pre-line">${item.Description || "-"}</p>
-        </div>
-
-        <div>
-          <h4 class="font-semibold text-sm mb-2">รูปภาพห้อง</h4>
-          ${imagesHtml}
         </div>
       `;
       document.getElementById("detailModal").classList.remove("hidden");
