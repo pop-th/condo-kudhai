@@ -13,10 +13,17 @@
 <body class="text-slate-800 pb-16">
 
   <header class="bg-slate-900 text-white py-4 px-4 shadow sticky top-0 z-30">
-    <div class="max-w-3xl mx-auto flex justify-between items-center">
-      <div class="flex items-center gap-3">
+    <div class="max-w-3xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <div class="flex flex-wrap items-center gap-3">
         <h1 class="font-semibold text-lg">⚙️ ระบบจัดการหลังบ้าน (Admin)</h1>
         <span id="loggedAdminBadge" class="hidden text-xs bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 px-2.5 py-0.5 rounded-full"></span>
+        <div id="dbStatusWrapper" class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-full" title="สถานะการเชื่อมต่อฐานข้อมูล">
+          <span class="relative flex h-2 w-2">
+            <span id="dbDotPing" class="hidden absolute inline-flex h-full w-full rounded-full opacity-75"></span>
+            <span id="dbDot" class="relative inline-flex rounded-full h-2 w-2 bg-slate-400"></span>
+          </span>
+          <span id="dbStatusText">รอตรวจสอบ DB</span>
+        </div>
       </div>
       <div class="flex items-center gap-2">
         <a href="index.html" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg">หน้าเว็บลูกค้า</a>
@@ -302,6 +309,36 @@
     let isEditing = false;
     let originalRoom = null;
 
+    function setDbConnectionStatus(state) {
+      const dot = document.getElementById("dbDot");
+      const ping = document.getElementById("dbDotPing");
+      const text = document.getElementById("dbStatusText");
+      const wrapper = document.getElementById("dbStatusWrapper");
+      if (!dot || !ping || !text || !wrapper) return;
+
+      if (state === "connected") {
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-emerald-400";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        text.innerText = "DB เชื่อมต่อแล้ว";
+        wrapper.title = "เชื่อมต่อกับฐานข้อมูลสำเร็จ";
+      } else if (state === "error") {
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-red-500";
+        ping.className = "hidden";
+        text.innerText = "DB ขาดการเชื่อมต่อ";
+        wrapper.title = "ไม่สามารถเชื่อมต่อฐานข้อมูลได้";
+      } else if (state === "connecting") {
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-amber-400";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+        text.innerText = "กำลังเชื่อม DB...";
+        wrapper.title = "กำลังเชื่อมต่อฐานข้อมูล...";
+      } else {
+        dot.className = "relative inline-flex rounded-full h-2 w-2 bg-slate-400";
+        ping.className = "hidden";
+        text.innerText = "รอตรวจสอบ DB";
+        wrapper.title = "สถานะการเชื่อมต่อฐานข้อมูล";
+      }
+    }
+
     function isStrongPassword(pwd) {
       return (
         typeof pwd === "string" &&
@@ -383,6 +420,7 @@
       btn.innerText = "กำลังบันทึก...";
 
       try {
+        setDbConnectionStatus("connecting");
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
@@ -393,16 +431,20 @@
             newPassword: newPwd
           })
         });
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const result = await res.json();
 
         if (result.status === "success") {
+          setDbConnectionStatus("connected");
           sessionPassword = newPwd;
           document.getElementById("changePasswordForm").reset();
           showChangePasswordMessage(result.message || "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว", false);
         } else {
+          setDbConnectionStatus("connected");
           showChangePasswordMessage(result.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ", true);
         }
       } catch (err) {
+        setDbConnectionStatus("error");
         showChangePasswordMessage("เชื่อมต่อระบบไม่สำเร็จ กรุณาตรวจสอบ API_URL", true);
       } finally {
         btn.disabled = false;
@@ -453,6 +495,7 @@
       errBox.classList.add("hidden");
       btn.disabled = true;
       btn.innerText = "กำลังตรวจสอบสิทธิ์...";
+      setDbConnectionStatus("connecting");
 
       try {
         const res = await fetch(API_URL, {
@@ -463,9 +506,11 @@
             adminPassword: pwd
           })
         });
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const result = await res.json();
 
         if (result.status === "success") {
+          setDbConnectionStatus("connected");
           sessionUsername = user;
           sessionPassword = pwd;
           document.getElementById("loginUsernameInput").value = "";
@@ -480,10 +525,12 @@
           updatePriceRequirements();
           loadOptionsAndStock();
         } else {
+          setDbConnectionStatus("connected");
           errBox.innerText = result.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
           errBox.classList.remove("hidden");
         }
       } catch (err) {
+        setDbConnectionStatus("error");
         errBox.innerText = "เชื่อมต่อระบบไม่สำเร็จ กรุณาตรวจสอบ API_URL";
         errBox.classList.remove("hidden");
       } finally {
@@ -501,6 +548,7 @@
       document.getElementById("changePasswordBtn").classList.add("hidden");
       document.getElementById("logoutBtn").classList.add("hidden");
       document.getElementById("loggedAdminBadge").classList.add("hidden");
+      setDbConnectionStatus("idle");
       toggleChangePasswordPanel(false);
       document.getElementById("loginSection").classList.remove("hidden");
       cancelEditMode();
@@ -523,9 +571,11 @@
 
     async function loadOptionsAndStock() {
       if (!sessionPassword) return;
+      setDbConnectionStatus("connecting");
       try {
         const separator = API_URL.includes("?") ? "&" : "?";
         const res = await fetch(`${API_URL}${separator}includeAll=1`);
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const data = await res.json();
         currentStock = data.condos || [];
         const opts = data.options || {};
@@ -538,7 +588,9 @@
         fillSelect("Furnishing", opts.furnishings || []);
         onLineChange();
         renderStockList();
+        setDbConnectionStatus("connected");
       } catch (err) {
+        setDbConnectionStatus("error");
         alert("ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบ API_URL");
       }
     }
@@ -726,6 +778,7 @@
         }
 
         showStatus("⏳ กำลังบันทึกข้อมูลลง Database...");
+        setDbConnectionStatus("connecting");
         const payload = {
           action: isEditing ? "updateRoom" : "addRoom",
           adminUsername: sessionUsername,
@@ -758,9 +811,11 @@
           method: "POST",
           body: JSON.stringify(payload)
         });
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const result = await res.json();
 
         if (result.status === "success") {
+          setDbConnectionStatus("connected");
           const box = document.getElementById("statusBox");
           box.className = "p-3 rounded-lg text-sm font-medium text-center bg-green-50 text-green-700";
           box.innerText = isEditing
@@ -769,9 +824,11 @@
           cancelEditMode();
           loadOptionsAndStock();
         } else {
+          setDbConnectionStatus("connected");
           showStatus("❌ บันทึกไม่สำเร็จ: " + result.message, true);
         }
       } catch (err) {
+        setDbConnectionStatus("error");
         showStatus("❌ เกิดข้อผิดพลาด: " + err.message, true);
       } finally {
         btn.disabled = false;
@@ -803,6 +860,34 @@
       return normalized
         ? `<span class="bg-slate-100 text-slate-700 text-[11px] px-2 py-0.5 rounded-full font-medium">${normalized}</span>`
         : "";
+    }
+
+    function formatAuditDateTime(rawValue) {
+      if (!rawValue) return "";
+      const str = String(rawValue).trim();
+      if (!str) return "";
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime()) && str.includes("T")) {
+        const pad = n => String(n).padStart(2, "0");
+        return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}:${pad(parsed.getSeconds())}`;
+      }
+      return str;
+    }
+
+    function getRoomLastUpdatedText(item) {
+      const updatedAt = formatAuditDateTime(item.Updated_At);
+      const updatedBy = String(item.Updated_By || "").trim();
+      if (updatedAt) {
+        return `อัปเดตล่าสุด: ${updatedAt}${updatedBy ? ` (โดย ${updatedBy})` : ""}`;
+      }
+
+      const createdAt = formatAuditDateTime(item.Created_At);
+      const createdBy = String(item.Created_By || "").trim();
+      if (createdAt) {
+        return `บันทึกเมื่อ: ${createdAt}${createdBy ? ` (โดย ${createdBy})` : ""}`;
+      }
+
+      return "อัปเดตล่าสุด: -";
     }
 
     function clearManageSearch() {
@@ -865,6 +950,9 @@
               <div class="text-xs text-slate-500 mt-1">
                 ${item.Room_Type} | ${item.Size_Sqm} ตร.ม. | เช่า ฿${Number(item.Rent_Price || 0).toLocaleString()} | ขาย ฿${Number(item.Sale_Price || 0).toLocaleString()}
               </div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                🕒 ${getRoomLastUpdatedText(item)}
+              </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="startEditRoom('${item.ID}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">✏️ แก้ไข</button>
@@ -893,6 +981,7 @@
       if (!confirm(`ยืนยันเปลี่ยนสถานะห้อง ${id} เป็น "${newStatus}" ใช่หรือไม่?`)) return;
 
       try {
+        setDbConnectionStatus("connecting");
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
@@ -903,14 +992,18 @@
             Status: newStatus
           })
         });
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const result = await res.json();
         if (result.status === "success") {
+          setDbConnectionStatus("connected");
           alert(`อัปเดตสถานะ ${id} เรียบร้อยแล้ว`);
           loadOptionsAndStock();
         } else {
+          setDbConnectionStatus("connected");
           alert("ผิดพลาด: " + result.message);
         }
       } catch (err) {
+        setDbConnectionStatus("error");
         alert("เกิดข้อผิดพลาดในการเชื่อมต่อ");
       }
     }
