@@ -20,7 +20,8 @@
       </div>
       <div class="flex items-center gap-2">
         <a href="index.html" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg">หน้าเว็บลูกค้า</a>
-        <button id="logoutBtn" onclick="logoutAdmin()" class="hidden text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-medium">ออกจากระบบ</button>
+        <button type="button" id="changePasswordBtn" onclick="toggleChangePasswordPanel()" class="hidden text-xs bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-lg font-medium">🔑 เปลี่ยนรหัสผ่าน</button>
+        <button type="button" id="logoutBtn" onclick="logoutAdmin()" class="hidden text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-medium">ออกจากระบบ</button>
       </div>
     </div>
   </header>
@@ -56,9 +57,49 @@
   <!-- เนื้อหาหน้าจัดการ -->
   <main id="adminWorkspace" class="hidden max-w-3xl mx-auto px-4 mt-6 space-y-6">
 
+    <!-- กล่องเปลี่ยนรหัสผ่าน -->
+    <section id="changePasswordPanel" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-200 space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">🔑 เปลี่ยนรหัสผ่านแอดมิน</h2>
+          <p class="text-xs text-slate-500 mt-0.5">รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และประกอบด้วยตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ (ไม่ซ้ำรหัสเดิม)</p>
+        </div>
+        <button type="button" onclick="toggleChangePasswordPanel(false)" class="text-xs text-slate-500 hover:text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">ปิด</button>
+      </div>
+
+      <form id="changePasswordForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">รหัสผ่านเดิม <span class="text-rose-600 font-semibold">*</span></label>
+            <input type="password" id="oldPasswordInput" autocomplete="off" required placeholder="รหัสผ่านปัจจุบัน"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">รหัสผ่านใหม่ <span class="text-rose-600 font-semibold">*</span></label>
+            <input type="password" id="newPasswordInput" autocomplete="off" required minlength="8" placeholder="8+ ตัว เล็ก/ใหญ่/เลข/พิเศษ"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ยืนยันรหัสผ่านใหม่ <span class="text-rose-600 font-semibold">*</span></label>
+            <input type="password" id="confirmNewPasswordInput" autocomplete="off" required minlength="8" placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600">
+          </div>
+        </div>
+
+        <div id="changePasswordMessage" class="hidden text-xs p-2.5 rounded-lg"></div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="toggleChangePasswordPanel(false)" class="px-4 py-2 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">ยกเลิก</button>
+          <button type="submit" id="submitChangePasswordBtn" class="px-4 py-2 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg shadow transition">
+            บันทึกรหัสผ่านใหม่
+          </button>
+        </div>
+      </form>
+    </section>
+
     <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-      <button id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">➕ เพิ่ม / แก้ไขห้อง</button>
-      <button id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">📋 รายการห้องทั้งหมด</button>
+      <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">➕ เพิ่ม / แก้ไขห้อง</button>
+      <button type="button" id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">📋 รายการห้องทั้งหมด</button>
     </div>
 
     <form id="condoForm" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
@@ -255,6 +296,115 @@
     let isEditing = false;
     let originalRoom = null;
 
+    function isStrongPassword(pwd) {
+      return (
+        typeof pwd === "string" &&
+        pwd.length >= 8 &&
+        /[a-z]/.test(pwd) &&
+        /[A-Z]/.test(pwd) &&
+        /[0-9]/.test(pwd) &&
+        /[^A-Za-z0-9]/.test(pwd)
+      );
+    }
+
+    function toggleChangePasswordPanel(forceState) {
+      const panel = document.getElementById("changePasswordPanel");
+      if (!panel) return;
+      const shouldShow = typeof forceState === "boolean"
+        ? forceState
+        : panel.classList.contains("hidden");
+
+      panel.classList.toggle("hidden", !shouldShow);
+      if (shouldShow) {
+        document.getElementById("changePasswordForm").reset();
+        const msgBox = document.getElementById("changePasswordMessage");
+        msgBox.classList.add("hidden");
+        msgBox.innerText = "";
+        document.getElementById("oldPasswordInput").focus();
+      }
+    }
+
+    function showChangePasswordMessage(msg, isError = false) {
+      const box = document.getElementById("changePasswordMessage");
+      box.classList.remove("hidden", "bg-red-50", "text-red-700", "border", "border-red-200", "bg-emerald-50", "text-emerald-700", "border-emerald-200");
+      box.classList.add(
+        "border",
+        isError ? "bg-red-50" : "bg-emerald-50",
+        isError ? "text-red-700" : "text-emerald-700",
+        isError ? "border-red-200" : "border-emerald-200"
+      );
+      box.innerText = msg;
+    }
+
+    document.getElementById("changePasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sessionUsername || !sessionPassword) {
+        alert("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่ครับ");
+        logoutAdmin();
+        return;
+      }
+
+      const oldPwd = document.getElementById("oldPasswordInput").value.trim();
+      const newPwd = document.getElementById("newPasswordInput").value.trim();
+      const confirmPwd = document.getElementById("confirmNewPasswordInput").value.trim();
+      const btn = document.getElementById("submitChangePasswordBtn");
+
+      if (!oldPwd || !newPwd || !confirmPwd) {
+        showChangePasswordMessage("กรุณากรอกข้อมูลให้ครบทุกช่อง", true);
+        return;
+      }
+
+      if (!isStrongPassword(newPwd)) {
+        showChangePasswordMessage(
+          "รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และประกอบด้วยตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ",
+          true
+        );
+        return;
+      }
+
+      if (newPwd !== confirmPwd) {
+        showChangePasswordMessage("รหัสผ่านใหม่กับช่องยืนยันรหัสผ่านไม่ตรงกัน", true);
+        return;
+      }
+
+      if (oldPwd === newPwd) {
+        showChangePasswordMessage("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม", true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.classList.add("opacity-50");
+      btn.innerText = "กำลังบันทึก...";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "changePassword",
+            adminUsername: sessionUsername,
+            adminPassword: oldPwd,
+            oldPassword: oldPwd,
+            newPassword: newPwd
+          })
+        });
+        const result = await res.json();
+
+        if (result.status === "success") {
+          sessionPassword = newPwd;
+          document.getElementById("changePasswordForm").reset();
+          showChangePasswordMessage(result.message || "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว", false);
+        } else {
+          showChangePasswordMessage(result.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ", true);
+        }
+      } catch (err) {
+        showChangePasswordMessage("เชื่อมต่อระบบไม่สำเร็จ กรุณาตรวจสอบ API_URL", true);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50");
+        btn.innerText = "บันทึกรหัสผ่านใหม่";
+      }
+    });
+
     function updatePriceRequirements() {
       const listingType = document.getElementById("Listing_Type").value;
       const rentStar = document.getElementById("rentRequiredStar");
@@ -316,6 +466,7 @@
           document.getElementById("loginPasswordInput").value = "";
           document.getElementById("loginSection").classList.add("hidden");
           document.getElementById("adminWorkspace").classList.remove("hidden");
+          document.getElementById("changePasswordBtn").classList.remove("hidden");
           document.getElementById("logoutBtn").classList.remove("hidden");
           const badge = document.getElementById("loggedAdminBadge");
           badge.innerText = `👤 ${result.adminName || user}`;
@@ -341,8 +492,10 @@
       document.getElementById("loginUsernameInput").value = "";
       document.getElementById("loginPasswordInput").value = "";
       document.getElementById("adminWorkspace").classList.add("hidden");
+      document.getElementById("changePasswordBtn").classList.add("hidden");
       document.getElementById("logoutBtn").classList.add("hidden");
       document.getElementById("loggedAdminBadge").classList.add("hidden");
+      toggleChangePasswordPanel(false);
       document.getElementById("loginSection").classList.remove("hidden");
       cancelEditMode();
     }
