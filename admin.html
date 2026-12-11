@@ -263,7 +263,13 @@
           <h2 class="font-semibold text-base">รายการห้องในระบบ</h2>
           <span id="manageCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-56">
+            <input type="search" id="searchManageInput" oninput="renderStockList()" placeholder="ค้นหารหัสทรัพย์ หรือชื่อโครงการ..."
+              class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-1.5 text-xs bg-white focus:outline-none focus:border-blue-600">
+            <button type="button" id="clearSearchBtn" onclick="clearManageSearch()" title="ล้างคำค้นหา"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs leading-none">✕</button>
+          </div>
           <select id="filterManageStatus" onchange="renderStockList()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
             <option value="ALL" selected>แสดงทุกสถานะ (ทั้งหมด)</option>
             <option value="Available">Available (ว่าง)</option>
@@ -719,7 +725,7 @@
           galleryString = galleryUrls.join(", ");
         }
 
-        showStatus("⏳ กำลังบันทึกข้อมูลลง Google Sheet...");
+        showStatus("⏳ กำลังบันทึกข้อมูลลง Database...");
         const payload = {
           action: isEditing ? "updateRoom" : "addRoom",
           adminUsername: sessionUsername,
@@ -799,14 +805,36 @@
         : "";
     }
 
+    function clearManageSearch() {
+      const searchEl = document.getElementById("searchManageInput");
+      if (!searchEl) return;
+      searchEl.value = "";
+      renderStockList();
+      searchEl.focus();
+    }
+
     function renderStockList() {
       const container = document.getElementById("stockList");
       const filterEl = document.getElementById("filterManageStatus");
-      const selectedStatus = filterEl ? filterEl.value : "ALL";
+      const searchEl = document.getElementById("searchManageInput");
+      const clearBtn = document.getElementById("clearSearchBtn");
 
-      const filtered = selectedStatus === "ALL"
-        ? currentStock
-        : currentStock.filter(item => String(item.Status || "Available") === selectedStatus);
+      const selectedStatus = filterEl ? filterEl.value : "ALL";
+      const query = searchEl ? searchEl.value.trim().toLowerCase() : "";
+
+      if (clearBtn) {
+        clearBtn.classList.toggle("hidden", !query);
+      }
+
+      const filtered = currentStock.filter(item => {
+        const matchesStatus = selectedStatus === "ALL" || String(item.Status || "Available") === selectedStatus;
+        if (!matchesStatus) return false;
+        if (!query) return true;
+
+        const idText = String(item.ID || "").toLowerCase();
+        const projectText = String(item.Project_Name || "").toLowerCase();
+        return idText.includes(query) || projectText.includes(query);
+      });
 
       const badge = document.getElementById("manageCountBadge");
       if (badge) {
@@ -814,7 +842,7 @@
       }
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-slate-400">ไม่พบรายการห้องตามสถานะที่เลือก</div>`;
+        container.innerHTML = `<div class="text-center py-8 text-slate-400">ไม่พบรายการห้องที่ตรงกับเงื่อนไข</div>`;
         return;
       }
 
