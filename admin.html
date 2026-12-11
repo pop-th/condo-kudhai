@@ -294,7 +294,7 @@
 
   <script>
     // ==========================================
-    // *** ตั้งค่า 3 บรรทัดนี้ให้ตรงกับของคุณ ***
+    // *** ตั้งค่าหลัก (ปรับเวลาตัดออกอัตโนมัติได้ที่ IDLE_TIMEOUT_HOURS) ***
     // ==========================================
     const API_URL = "https://script.google.com/macros/s/AKfycbyyitmRGk04S1IyiAjr93nH1hVE1o2b-wQ-ydCTSVf94hkBdQzZolvz-77yXH8JKwzO/exec";
     const CLOUDINARY_CLOUD_NAME = "wb627orc";
@@ -302,12 +302,152 @@
     const DEFAULT_DIRECT_CONTACT = "https://m.me/condokudhai";
     const DEFAULT_LISTING_TYPE = "";
 
+    const SESSION_STORAGE_KEY = "condokudhai_admin_session_v1";
+    const IDLE_TIMEOUT_HOURS = 1; // ตัดออกจากระบบอัตโนมัติเมื่อไม่ได้ใช้งานเกินกี่ชั่วโมง
+    const IDLE_TIMEOUT_MS = IDLE_TIMEOUT_HOURS * 60 * 60 * 1000;
+
     let sessionUsername = "";
     let sessionPassword = "";
+    let sessionDisplayName = "";
+    let lastActivityWriteMs = 0;
+    let idleCheckTimer = null;
+
     let transitMap = {};
     let currentStock = [];
     let isEditing = false;
     let originalRoom = null;
+
+    // ==========================================
+    // จัดการเซสชันและตัวจับเวลาไม่ได้ใช้งาน (Idle Timeout)
+    // ==========================================
+    function saveAdminSession(username, password, displayName) {
+      try {
+        const now = Date.now();
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          username: username,
+          password: password,
+          displayName: displayName || username,
+          lastActiveAt: now
+        }));
+        lastActivityWriteMs = now;
+      } catch (e) {
+        // กรณีเบราว์เซอร์บล็อก localStorage ให้ทำงานในหน่วยความจำปกติ
+      }
+    }
+
+    function clearAdminSession() {
+      try {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (e) {}
+      lastActivityWriteMs = 0;
+    }
+
+    function readAdminSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.username || !parsed.password) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function isSessionExpired(lastActiveAt) {
+      if (!lastActiveAt) return true;
+      return (Date.now() - Number(lastActiveAt)) >= IDLE_TIMEOUT_MS;
+    }
+
+    function touchAdminActivity(forceWrite = false) {
+      if (!sessionUsername || !sessionPassword) return;
+      const now = Date.now();
+      const stored = readAdminSession();
+      if (stored && isSessionExpired(stored.lastActiveAt)) {
+        logoutAdmin(true);
+        return;
+      }
+      if (!forceWrite && (now - lastActivityWriteMs) < 30000) return;
+      saveAdminSession(sessionUsername, sessionPassword, sessionDisplayName);
+    }
+
+    function ensureActiveSession() {
+      if (!sessionUsername || !sessionPassword) {
+        logoutAdmin(false);
+        return false;
+      }
+      const stored = readAdminSession();
+      if (stored && isSessionExpired(stored.lastActiveAt)) {
+        logoutAdmin(true);
+        return false;
+      }
+      touchAdminActivity(true);
+      return true;
+    }
+
+    function startIdleWatcher() {
+      if (idleCheckTimer) clearInterval(idleCheckTimer);
+      idleCheckTimer = setInterval(() => {
+        if (!sessionUsername || !sessionPassword) return;
+        const stored = readAdminSession();
+        if (!stored || isSessionExpired(stored.lastActiveAt)) {
+          logoutAdmin(true);
+        }
+      }, 60 * 1000);
+    }
+
+    function unlockAdminWorkspace(username, password, displayName, isRestored = false) {
+      sessionUsername = username;
+      sessionPassword = password;
+      sessionDisplayName = displayName || username;
+      saveAdminSession(sessionUsername, sessionPassword, sessionDisplayName);
+
+      document.getElementById("loginUsernameInput").value = "";
+      document.getElementById("loginPasswordInput").value = "";
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("adminWorkspace").classList.remove("hidden");
+      document.getElementById("changePasswordBtn").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+
+      const badge = document.getElementById("loggedAdminBadge");
+      badge.innerText = `👤 ${sessionDisplayName}`;
+      badge.classList.remove("hidden");
+
+      updatePriceRequirements();
+      startIdleWatcher();
+      loadOptionsAndStock();
+    }
+
+    function restoreAdminSession() {
+      const stored = readAdminSession();
+      if (!stored) return;
+
+      if (isSessionExpired(stored.lastActiveAt)) {
+        clearAdminSession();
+        const errBox = document.getElementById("loginError");
+        if (errBox) {
+          errBox.innerText = `เซสชันหมดอายุเนื่องจากไม่ได้ใช้งานเกิน ${IDLE_TIMEOUT_HOURS} ชั่วโมง กรุณาเข้าสู่ระบบใหม่`;
+          errBox.classList.remove("hidden");
+        }
+        return;
+      }
+
+      unlockAdminWorkspace(stored.username, stored.password, stored.displayName, true);
+    }
+
+    ["click", "keydown", "mousemove", "scroll", "touchstart"].forEach(evtName => {
+      window.addEventListener(evtName, () => touchAdminActivity(false), { passive: true });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && sessionUsername && sessionPassword) {
+        const stored = readAdminSession();
+        if (!stored || isSessionExpired(stored.lastActiveAt)) {
+          logoutAdmin(true);
+        }
+      }
+    });
 
     function setDbConnectionStatus(state) {
       const dot = document.getElementById("dbDot");
@@ -381,11 +521,7 @@
 
     document.getElementById("changePasswordForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!sessionUsername || !sessionPassword) {
-        alert("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่ครับ");
-        logoutAdmin();
-        return;
-      }
+      if (!ensureActiveSession()) return;
 
       const oldPwd = document.getElementById("oldPasswordInput").value.trim();
       const newPwd = document.getElementById("newPasswordInput").value.trim();
@@ -437,6 +573,7 @@
         if (result.status === "success") {
           setDbConnectionStatus("connected");
           sessionPassword = newPwd;
+          saveAdminSession(sessionUsername, sessionPassword, sessionDisplayName);
           document.getElementById("changePasswordForm").reset();
           showChangePasswordMessage(result.message || "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว", false);
         } else {
@@ -511,19 +648,7 @@
 
         if (result.status === "success") {
           setDbConnectionStatus("connected");
-          sessionUsername = user;
-          sessionPassword = pwd;
-          document.getElementById("loginUsernameInput").value = "";
-          document.getElementById("loginPasswordInput").value = "";
-          document.getElementById("loginSection").classList.add("hidden");
-          document.getElementById("adminWorkspace").classList.remove("hidden");
-          document.getElementById("changePasswordBtn").classList.remove("hidden");
-          document.getElementById("logoutBtn").classList.remove("hidden");
-          const badge = document.getElementById("loggedAdminBadge");
-          badge.innerText = `👤 ${result.adminName || user}`;
-          badge.classList.remove("hidden");
-          updatePriceRequirements();
-          loadOptionsAndStock();
+          unlockAdminWorkspace(user, pwd, result.adminName || user, false);
         } else {
           setDbConnectionStatus("connected");
           errBox.innerText = result.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
@@ -539,9 +664,16 @@
       }
     });
 
-    function logoutAdmin() {
+    function logoutAdmin(dueToTimeout = false) {
       sessionUsername = "";
       sessionPassword = "";
+      sessionDisplayName = "";
+      clearAdminSession();
+      if (idleCheckTimer) {
+        clearInterval(idleCheckTimer);
+        idleCheckTimer = null;
+      }
+
       document.getElementById("loginUsernameInput").value = "";
       document.getElementById("loginPasswordInput").value = "";
       document.getElementById("adminWorkspace").classList.add("hidden");
@@ -552,6 +684,17 @@
       toggleChangePasswordPanel(false);
       document.getElementById("loginSection").classList.remove("hidden");
       cancelEditMode();
+
+      const errBox = document.getElementById("loginError");
+      if (errBox) {
+        if (dueToTimeout) {
+          errBox.innerText = `หมดเวลาการเชื่อมต่อเนื่องจากไม่ได้ใช้งานเกิน ${IDLE_TIMEOUT_HOURS} ชั่วโมง กรุณาเข้าสู่ระบบใหม่`;
+          errBox.classList.remove("hidden");
+        } else {
+          errBox.classList.add("hidden");
+          errBox.innerText = "";
+        }
+      }
     }
 
     function switchTab(tab) {
@@ -570,7 +713,7 @@
     }
 
     async function loadOptionsAndStock() {
-      if (!sessionPassword) return;
+      if (!ensureActiveSession()) return;
       setDbConnectionStatus("connecting");
       try {
         const separator = API_URL.includes("?") ? "&" : "?";
@@ -741,11 +884,7 @@
 
     document.getElementById("condoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!sessionUsername || !sessionPassword) {
-        alert("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่ครับ");
-        logoutAdmin();
-        return;
-      }
+      if (!ensureActiveSession()) return;
 
       if (!validatePricesByListingType()) {
         return;
@@ -816,6 +955,7 @@
 
         if (result.status === "success") {
           setDbConnectionStatus("connected");
+          touchAdminActivity(true);
           const box = document.getElementById("statusBox");
           box.className = "p-3 rounded-lg text-sm font-medium text-center bg-green-50 text-green-700";
           box.innerText = isEditing
@@ -967,11 +1107,7 @@
     }
 
     async function updateRoomStatus(id) {
-      if (!sessionUsername || !sessionPassword) {
-        alert("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่ครับ");
-        logoutAdmin();
-        return;
-      }
+      if (!ensureActiveSession()) return;
 
       const room = currentStock.find(r => String(r.ID) === String(id));
       const currentStatus = room ? (room.Status || "Available") : "";
@@ -996,6 +1132,7 @@
         const result = await res.json();
         if (result.status === "success") {
           setDbConnectionStatus("connected");
+          touchAdminActivity(true);
           alert(`อัปเดตสถานะ ${id} เรียบร้อยแล้ว`);
           loadOptionsAndStock();
         } else {
@@ -1014,6 +1151,7 @@
     document.getElementById("Pet_Friendly").value = "";
     document.getElementById("Direct_contact").value = DEFAULT_DIRECT_CONTACT;
     updatePriceRequirements();
+    restoreAdminSession();
   </script>
 </body>
 </html>
