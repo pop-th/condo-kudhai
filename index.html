@@ -175,13 +175,54 @@
       el.innerText = `อัปเดตล่าสุด: ${nowStr}`;
     }
 
+    function parseAuditTimestamp(rawValue) {
+      if (!rawValue) return 0;
+      if (rawValue instanceof Date) {
+        const ms = rawValue.getTime();
+        return isNaN(ms) ? 0 : ms;
+      }
+
+      const str = String(rawValue).trim();
+      if (!str) return 0;
+
+      // รองรับรูปแบบ "YYYY-MM-DD HH:mm:ss" โดยไม่ให้เพี้ยน timezone
+      const match = str.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2}):(\d{2})/);
+      if (match) {
+        const dt = new Date(
+          Number(match[1]),
+          Number(match[2]) - 1,
+          Number(match[3]),
+          Number(match[4]),
+          Number(match[5]),
+          Number(match[6])
+        );
+        return isNaN(dt.getTime()) ? 0 : dt.getTime();
+      }
+
+      const parsed = Date.parse(str);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+
+    function getRoomLatestTimestamp(item) {
+      const updatedMs = parseAuditTimestamp(item.Updated_At);
+      if (updatedMs > 0) return updatedMs;
+
+      const createdMs = parseAuditTimestamp(item.Created_At);
+      if (createdMs > 0) return createdMs;
+
+      return 0;
+    }
+
     async function init() {
       setConnectionStatus("connecting");
       try {
         const res = await fetch(API_URL);
         if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const data = await res.json();
-        allCondos = data.condos || [];
+        allCondos = (data.condos || []).map((item, idx) => ({
+          ...item,
+          _rowIndex: idx
+        }));
         const opts = data.options || {};
         transitMap = opts.transitMap || {};
 
@@ -266,6 +307,13 @@
         return matchKeyword && matchType && matchPet && matchZone && matchLine && matchStation && matchRoomType && matchPrice;
       });
 
+      if (sort === "newest") {
+        filtered.sort((a, b) => {
+          const timeDiff = getRoomLatestTimestamp(b) - getRoomLatestTimestamp(a);
+          if (timeDiff !== 0) return timeDiff;
+          return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+        });
+      }
       if (sort === "rent_asc") filtered.sort((a, b) => (Number(a.Rent_Price) || 99999999) - (Number(b.Rent_Price) || 99999999));
       if (sort === "rent_desc") filtered.sort((a, b) => (Number(b.Rent_Price) || 0) - (Number(a.Rent_Price) || 0));
       if (sort === "sale_asc") filtered.sort((a, b) => (Number(a.Sale_Price) || 999999999) - (Number(b.Sale_Price) || 999999999));
