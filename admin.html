@@ -366,16 +366,27 @@
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">สถานะการขาย (Pipeline) <span class="text-rose-600 font-semibold">*</span></label>
-            <select id="Pipeline_Status" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+            <select id="Pipeline_Status" onchange="onCustomerPipelineChange()" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-slate-500 mb-1">
-              ผูกกับรหัสห้องใน Stock <span id="roomFilterHint" class="text-blue-600 font-normal">(กรองเฉพาะห้องว่างตามความต้องการ)</span>
-            </label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-xs font-medium text-slate-500">
+                ผูกกับรหัสห้องใน Stock <span id="roomFilterHint" class="text-blue-600 font-normal">(กรองเฉพาะห้องว่างตามความต้องการ)</span>
+              </label>
+              <button type="button" id="unbindRoomBtn" onclick="clearCustomerRoomBinding()"
+                class="hidden text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded font-medium transition">
+                ✕ ปลดผูกห้อง
+              </button>
+            </div>
             <select id="Room_ID" onchange="onCustomerRoomChange()" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+            <div id="roomBindingWarning" class="hidden mt-1.5 text-xs p-2.5 rounded-lg border"></div>
+            <label class="mt-2 flex items-start gap-2 text-xs text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="syncRoomStatusCheckbox" checked onchange="checkDuplicateRoomBinding()" class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              <span>ซิงก์สถานะห้องใน Stock อัตโนมัติตามสถานะดีล (จอง / ปิดดีล / ถอยสถานะ / เปลี่ยนห้อง)</span>
+            </label>
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อโครงการที่ผูกไว้</label>
@@ -543,6 +554,7 @@
       rooms: []
     };
     let isEditingCustomer = false;
+    let originalCustomerState = null;
     let customersLoadedOnce = false;
 
     function formatNowBangkok() {
@@ -1544,15 +1556,18 @@
       updateAdminLoadMoreButton(filtered.length, itemsToShow.length);
     }
 
-    async function updateRoomStatus(id) {
-      if (!ensureActiveSession()) return;
+    async function updateRoomStatus(id, targetStatus = null, silent = false) {
+      if (!ensureActiveSession()) return false;
 
       const room = currentStock.find(r => String(r.ID) === String(id));
       const currentStatus = room ? String(room.Status || "Available").trim() : "";
-      const newStatus = document.getElementById(`status-${id}`).value;
-      if (newStatus === currentStatus) return;
+      const selectEl = document.getElementById(`status-${id}`);
+      const newStatus = targetStatus || (selectEl ? selectEl.value : "");
+      if (!newStatus || newStatus === currentStatus) return true;
 
-      if (!confirm(`ยืนยันเปลี่ยนสถานะห้อง ${id} เป็น "${newStatus}" ใช่หรือไม่?`)) return;
+      if (!silent) {
+        if (!confirm(`ยืนยันเปลี่ยนสถานะห้อง ${id} เป็น "${newStatus}" ใช่หรือไม่?`)) return false;
+      }
 
       try {
         setDbConnectionStatus("connecting");
@@ -1572,21 +1587,28 @@
           setDbConnectionStatus("connected");
           setLastSyncedTime(formatNowBangkok());
           touchAdminActivity(true);
-          alert(`อัปเดตสถานะ ${id} เรียบร้อยแล้ว`);
-          loadOptionsAndStock();
+          if (!silent) {
+            alert(`อัปเดตสถานะ ${id} เรียบร้อยแล้ว`);
+            loadOptionsAndStock();
+          }
+          return true;
         } else {
           setDbConnectionStatus("connected");
-          alert("ผิดพลาด: " + result.message);
+          if (!silent) alert("ผิดพลาด: " + result.message);
+          return false;
         }
       } catch (err) {
         setDbConnectionStatus("error");
-        alert("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+        if (!silent) alert("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+        return false;
       }
     }
 
     // ==========================================
-    // ส่วนจัดการข้อมูลลูกค้า (Customers)
+    // ส่วนจัดการข้อมูลลูกค้า (Customers) & การผูกห้อง
     // ==========================================
+    const LOCKING_DEAL_STATUSES = ["วางจอง", "ปิดเช่า", "ปิดซื้อ"];
+
     function normalizeRoomItem(raw) {
       const roomId = String(raw.id || raw.ID || "").trim();
       if (!roomId) return null;
@@ -1633,6 +1655,153 @@
       fromApi.forEach(item => mergedMap.set(item.id, item));
       fromStock.forEach(item => mergedMap.set(item.id, item));
       return Array.from(mergedMap.values());
+    }
+
+    function getRoomCurrentStatusInStock(roomId) {
+      const targetId = String(roomId || "").trim();
+      if (!targetId) return "";
+      const found = buildRoomOptionListFromCurrentState().find(r => String(r.id) === targetId);
+      return found ? String(found.status || "").trim() : "";
+    }
+
+    function getOtherCustomersBindingRoom(roomId, excludeCustomerId = "") {
+      const targetRoom = String(roomId || "").trim();
+      if (!targetRoom) return [];
+      const excludeId = String(excludeCustomerId || "").trim();
+
+      return (allCustomers || []).filter(c => {
+        const cRoom = String(c.Room_ID || "").trim();
+        if (cRoom !== targetRoom) return false;
+        const cId = String(c.Customer_ID || "").trim();
+        if (excludeId && cId === excludeId) return false;
+        const status = String(c.Pipeline_Status || "").trim();
+        return status !== "ยกเลิก";
+      });
+    }
+
+    function hasOtherLockingCustomerOnRoom(roomId, excludeCustomerId = "") {
+      const others = getOtherCustomersBindingRoom(roomId, excludeCustomerId);
+      return others.some(c => LOCKING_DEAL_STATUSES.includes(String(c.Pipeline_Status || "").trim()));
+    }
+
+    function getRoomBindingBadgeText(roomId, excludeCustomerId = "") {
+      const others = getOtherCustomersBindingRoom(roomId, excludeCustomerId);
+      if (others.length === 0) return "";
+
+      const lockedBy = others.find(c => LOCKING_DEAL_STATUSES.includes(String(c.Pipeline_Status || "").trim()));
+      if (lockedBy) {
+        const st = String(lockedBy.Pipeline_Status || "").trim();
+        const tag = st === "วางจอง" ? "ติดจอง" : st;
+        return ` (${tag}โดย ${lockedBy.Customer_ID || "-"})`;
+      }
+      return ` (มีผู้สนใจ ${others.length} ราย)`;
+    }
+
+    function getPendingRoomReleasePreview() {
+      const syncEnabled = Boolean(document.getElementById("syncRoomStatusCheckbox")?.checked);
+      if (!syncEnabled || !isEditingCustomer || !originalCustomerState) return null;
+
+      const editingId = String(originalCustomerState.Customer_ID || "").trim();
+      const origRoomId = String(originalCustomerState.Room_ID || "").trim();
+      const origPipeline = String(originalCustomerState.Pipeline_Status || "").trim();
+      const newRoomId = String(document.getElementById("Room_ID").value || "").trim();
+      const newPipeline = String(document.getElementById("Pipeline_Status").value || "").trim();
+
+      if (!origRoomId) return null;
+
+      const wasLocking = LOCKING_DEAL_STATUSES.includes(origPipeline);
+      const isNowLocking = LOCKING_DEAL_STATUSES.includes(newPipeline);
+      const roomChangedOrUnbound = origRoomId !== newRoomId;
+
+      const shouldOfferRelease =
+        (wasLocking && (roomChangedOrUnbound || !isNowLocking)) ||
+        (!wasLocking && !roomChangedOrUnbound && newPipeline === "ยกเลิก");
+
+      if (!shouldOfferRelease) return null;
+      if (hasOtherLockingCustomerOnRoom(origRoomId, editingId)) return null;
+
+      const currentStockStatus = getRoomCurrentStatusInStock(origRoomId);
+      if (!currentStockStatus || currentStockStatus.toLowerCase() === "available") return null;
+
+      return {
+        roomId: origRoomId,
+        currentStockStatus,
+        reason: roomChangedOrUnbound
+          ? (newRoomId ? "เปลี่ยนห้องที่ผูกไว้" : "ปลดผูกห้อง")
+          : `เปลี่ยนสถานะดีลเป็น "${newPipeline}"`
+      };
+    }
+
+    function checkDuplicateRoomBinding() {
+      const roomId = String(document.getElementById("Room_ID").value || "").trim();
+      const pipelineStatus = String(document.getElementById("Pipeline_Status").value || "").trim();
+      const warningBox = document.getElementById("roomBindingWarning");
+      const editingId = isEditingCustomer ? String(document.getElementById("Customer_ID").value || "").trim() : "";
+
+      if (!warningBox) return { hasConflict: false, hardBlock: false, others: [] };
+
+      const releasePreview = getPendingRoomReleasePreview();
+      const others = roomId ? getOtherCustomersBindingRoom(roomId, editingId) : [];
+
+      if (others.length === 0 && !releasePreview) {
+        warningBox.classList.add("hidden");
+        warningBox.innerHTML = "";
+        return { hasConflict: false, hardBlock: false, others: [] };
+      }
+
+      const hardBlockers = others.filter(c => LOCKING_DEAL_STATUSES.includes(String(c.Pipeline_Status || "").trim()));
+      const isCurrentLocking = LOCKING_DEAL_STATUSES.includes(pipelineStatus);
+      const shouldBlock = hardBlockers.length > 0 && isCurrentLocking;
+
+      const messages = [];
+      if (others.length > 0) {
+        const listSummary = others
+          .map(c => `<strong>${escapeHtml(c.Customer_ID || "-")}</strong> ${escapeHtml(c.Full_Name || "-")} [${escapeHtml(c.Pipeline_Status || "สนใจ")}]`)
+          .join(", ");
+
+        if (shouldBlock) {
+          messages.push(`⛔ ห้อง <strong>${escapeHtml(roomId)}</strong> ถูก <strong>${listSummary}</strong> ไว้แล้ว ไม่สามารถตั้งสถานะ "${escapeHtml(pipelineStatus)}" ซ้ำได้`);
+        } else if (hardBlockers.length > 0) {
+          messages.push(`⚠️ ห้อง <strong>${escapeHtml(roomId)}</strong> มีลูกค้าอื่นผูกอยู่: ${listSummary}`);
+        } else {
+          messages.push(`⚠️ ห้อง <strong>${escapeHtml(roomId)}</strong> มีลูกค้าอื่นผูกอยู่แล้ว: ${listSummary} (หากบันทึกจะถือว่าผูกซ้ำในขั้นติดตาม)`);
+        }
+      }
+
+      if (releasePreview) {
+        messages.push(
+          `ℹ️ เมื่อบันทึก ระบบจะถามยืนยันคืนสถานะห้อง <strong>${escapeHtml(releasePreview.roomId)}</strong> (ปัจจุบัน: ${escapeHtml(releasePreview.currentStockStatus)}) กลับเป็น <strong>Available</strong> เนื่องจาก${escapeHtml(releasePreview.reason)}`
+        );
+      }
+
+      warningBox.classList.remove(
+        "hidden",
+        "bg-rose-50", "border-rose-200", "text-rose-800",
+        "bg-amber-50", "border-amber-200", "text-amber-800",
+        "bg-sky-50", "border-sky-200", "text-sky-800"
+      );
+
+      if (shouldBlock) {
+        warningBox.classList.add("bg-rose-50", "border-rose-200", "text-rose-800");
+      } else if (others.length > 0) {
+        warningBox.classList.add("bg-amber-50", "border-amber-200", "text-amber-800");
+      } else {
+        warningBox.classList.add("bg-sky-50", "border-sky-200", "text-sky-800");
+      }
+
+      warningBox.innerHTML = messages.join("<div class='mt-1'></div>");
+      return { hasConflict: others.length > 0, hardBlock: shouldBlock, others };
+    }
+
+    function clearCustomerRoomBinding() {
+      const roomSelect = document.getElementById("Room_ID");
+      const refInput = document.getElementById("Project_Ref_Preview");
+      const unbindBtn = document.getElementById("unbindRoomBtn");
+
+      if (roomSelect) roomSelect.value = "";
+      if (refInput) refInput.value = "";
+      if (unbindBtn) unbindBtn.classList.add("hidden");
+      checkDuplicateRoomBinding();
     }
 
     function getFilteredPipelineOptions(interestType) {
@@ -1686,6 +1855,10 @@
       }
     }
 
+    function onCustomerPipelineChange() {
+      checkDuplicateRoomBinding();
+    }
+
     function onInterestTypeChange(preferredRoomId = "", preferredPipeline = null) {
       updatePipelineDropdownByInterest(preferredPipeline);
       updateContractEndVisibilityByInterest();
@@ -1727,6 +1900,7 @@
       const roomSelect = document.getElementById("Room_ID");
       const hintEl = document.getElementById("roomFilterHint");
       const currentSelected = preferredRoomId || roomSelect.value;
+      const editingId = isEditingCustomer ? String(document.getElementById("Customer_ID").value || "").trim() : "";
 
       const allRooms = buildRoomOptionListFromCurrentState();
 
@@ -1760,6 +1934,8 @@
             projectName: "",
             status: "ไม่พบใน Stock",
             listingType: "",
+            rentPrice: 0,
+            salePrice: 0,
             label: `${currentSelected} (ไม่พบใน Stock)`
           }, ...filteredRooms];
         }
@@ -1770,7 +1946,8 @@
           const priceNote = r.rentPrice || r.salePrice
             ? ` | เช่า ${Number(r.rentPrice || 0).toLocaleString()} / ขาย ${Number(r.salePrice || 0).toLocaleString()}`
             : "";
-          return `<option value="${r.id}">${r.label}${priceNote}</option>`;
+          const bindTag = getRoomBindingBadgeText(r.id, editingId);
+          return `<option value="${r.id}">${r.label}${priceNote}${bindTag}</option>`;
         }).join("");
 
       if (currentSelected) {
@@ -1782,13 +1959,114 @@
     function onCustomerRoomChange() {
       const roomId = document.getElementById("Room_ID").value;
       const refInput = document.getElementById("Project_Ref_Preview");
+      const unbindBtn = document.getElementById("unbindRoomBtn");
+
+      if (unbindBtn) {
+        unbindBtn.classList.toggle("hidden", !roomId);
+      }
+
       if (!roomId) {
         refInput.value = "";
+        checkDuplicateRoomBinding();
         return;
       }
       const allRooms = buildRoomOptionListFromCurrentState();
       const found = allRooms.find(r => String(r.id) === String(roomId));
       refInput.value = found ? (found.projectName || found.label) : "ไม่พบรหัสห้อง";
+      checkDuplicateRoomBinding();
+    }
+
+    function getLockingRoomStatusForPipeline(pipelineStatus) {
+      const st = String(pipelineStatus || "").trim();
+      if (st === "วางจอง") return "Booked";
+      if (st === "ปิดเช่า") return "Rented";
+      if (st === "ปิดซื้อ") return "Sold";
+      return null;
+    }
+
+    async function syncRoomStatusChangesOnSave({
+      wasEditing,
+      prevState,
+      customerId,
+      newRoomId,
+      newPipelineStatus
+    }) {
+      const checkboxEl = document.getElementById("syncRoomStatusCheckbox");
+      if (!checkboxEl || !checkboxEl.checked) {
+        return { hasError: false, notes: [] };
+      }
+
+      const targetNewRoomId = String(newRoomId || "").trim();
+      const targetNewPipeline = String(newPipelineStatus || "").trim();
+      const excludeId = String(customerId || (prevState && prevState.Customer_ID) || "").trim();
+
+      const origRoomId = wasEditing && prevState ? String(prevState.Room_ID || "").trim() : "";
+      const origPipeline = wasEditing && prevState ? String(prevState.Pipeline_Status || "").trim() : "";
+
+      const notes = [];
+      let hasError = false;
+      let needStockReload = false;
+
+      // 1) ตรวจสอบการคืนสถานะห้องเดิมเป็น Available
+      if (origRoomId) {
+        const wasLocking = LOCKING_DEAL_STATUSES.includes(origPipeline);
+        const isNowLocking = LOCKING_DEAL_STATUSES.includes(targetNewPipeline);
+        const roomChangedOrUnbound = origRoomId !== targetNewRoomId;
+
+        const shouldOfferRelease =
+          (wasLocking && (roomChangedOrUnbound || !isNowLocking)) ||
+          (!wasLocking && !roomChangedOrUnbound && targetNewPipeline === "ยกเลิก");
+
+        if (shouldOfferRelease) {
+          const currentStockSt = getRoomCurrentStatusInStock(origRoomId);
+          const otherLocking = hasOtherLockingCustomerOnRoom(origRoomId, excludeId);
+
+          if (!otherLocking && currentStockSt && currentStockSt.toLowerCase() !== "available") {
+            const reasonText = roomChangedOrUnbound
+              ? (targetNewRoomId ? `เปลี่ยนห้องที่ผูกจาก ${origRoomId} เป็น ${targetNewRoomId}` : `ปลดผูกห้อง ${origRoomId}`)
+              : `เปลี่ยนสถานะดีลเป็น "${targetNewPipeline}"`;
+
+            const okRelease = confirm(
+              `คุณได้${reasonText}\nสถานะห้อง ${origRoomId} ใน Stock ปัจจุบันคือ "${currentStockSt}"\nต้องการคืนสถานะห้อง ${origRoomId} กลับเป็น "Available" ด้วยใช่หรือไม่?`
+            );
+
+            if (okRelease) {
+              const released = await updateRoomStatus(origRoomId, "Available", true);
+              if (released) {
+                needStockReload = true;
+                notes.push(`คืนสถานะห้อง ${origRoomId} → Available`);
+              } else {
+                hasError = true;
+                notes.push(`ซิงก์สถานะห้อง ${origRoomId} → Available ไม่สำเร็จ`);
+              }
+            }
+          }
+        }
+      }
+
+      // 2) อัปเดตสถานะห้องใหม่หากสถานะดีลอยู่ในกลุ่มล็อกห้อง (วางจอง / ปิดเช่า / ปิดซื้อ)
+      const desiredNewRoomStatus = getLockingRoomStatusForPipeline(targetNewPipeline);
+      if (targetNewRoomId && desiredNewRoomStatus) {
+        const currentNewRoomSt = getRoomCurrentStatusInStock(targetNewRoomId);
+        if (currentNewRoomSt === desiredNewRoomStatus) {
+          notes.push(`สถานะห้อง ${targetNewRoomId} เป็น ${desiredNewRoomStatus} อยู่แล้ว`);
+        } else {
+          const updated = await updateRoomStatus(targetNewRoomId, desiredNewRoomStatus, true);
+          if (updated) {
+            needStockReload = true;
+            notes.push(`อัปเดตสถานะห้อง ${targetNewRoomId} → ${desiredNewRoomStatus}`);
+          } else {
+            hasError = true;
+            notes.push(`ซิงก์สถานะห้อง ${targetNewRoomId} → ${desiredNewRoomStatus} ไม่สำเร็จ`);
+          }
+        }
+      }
+
+      if (needStockReload) {
+        await loadOptionsAndStock();
+      }
+
+      return { hasError, notes };
     }
 
     async function loadCustomersData() {
@@ -1878,10 +2156,18 @@
       }
     }
 
-    function showCustomerStatus(msg, isError = false, isSuccess = false) {
+    function showCustomerStatus(msg, isError = false, isSuccess = false, isWarning = false) {
       const box = document.getElementById("customerStatusBox");
-      box.classList.remove("hidden", "bg-blue-50", "text-blue-700", "bg-red-50", "text-red-700", "bg-green-50", "text-green-700");
-      if (isSuccess) {
+      box.classList.remove(
+        "hidden",
+        "bg-blue-50", "text-blue-700",
+        "bg-red-50", "text-red-700",
+        "bg-green-50", "text-green-700",
+        "bg-amber-50", "text-amber-800"
+      );
+      if (isWarning) {
+        box.classList.add("bg-amber-50", "text-amber-800");
+      } else if (isSuccess) {
         box.classList.add("bg-green-50", "text-green-700");
       } else if (isError) {
         box.classList.add("bg-red-50", "text-red-700");
@@ -2029,6 +2315,12 @@
       if (!cust) return alert("ไม่พบข้อมูลลูกค้ารายนี้");
 
       isEditingCustomer = true;
+      originalCustomerState = {
+        Customer_ID: String(cust.Customer_ID || "").trim(),
+        Room_ID: String(cust.Room_ID || "").trim(),
+        Pipeline_Status: String(cust.Pipeline_Status || "สนใจ").trim()
+      };
+
       document.getElementById("customerEditBanner").classList.remove("hidden");
       document.getElementById("editingCustomerIdLabel").innerText = `${cust.Customer_ID} - ${cust.Full_Name || ""}`;
       document.getElementById("submitCustomerBtn").innerText = "💾 บันทึกการแก้ไขข้อมูลลูกค้า";
@@ -2057,9 +2349,11 @@
 
     function cancelCustomerEditMode() {
       isEditingCustomer = false;
+      originalCustomerState = null;
       document.getElementById("customerForm").reset();
       document.getElementById("Customer_ID").value = "";
       document.getElementById("Project_Ref_Preview").value = "";
+      document.getElementById("syncRoomStatusCheckbox").checked = true;
       document.getElementById("customerEditBanner").classList.add("hidden");
       document.getElementById("submitCustomerBtn").innerText = "บันทึกข้อมูลลูกค้าใหม่";
       onInterestTypeChange("", "สนใจ");
@@ -2095,6 +2389,33 @@
         return false;
       }
 
+      const bindCheck = checkDuplicateRoomBinding();
+      if (bindCheck.hardBlock) {
+        const blockerSummary = bindCheck.others
+          .map(c => `${c.Customer_ID || "-"} (${c.Pipeline_Status || "สนใจ"})`)
+          .join(", ");
+        showCustomerStatus(
+          `❌ ไม่สามารถบันทึกได้: ห้องนี้มีผู้ผูกสถานะจอง/ปิดดีลอยู่แล้ว (${blockerSummary})`,
+          true,
+          false
+        );
+        document.getElementById("Room_ID").focus();
+        return false;
+      }
+
+      if (bindCheck.hasConflict) {
+        const roomId = document.getElementById("Room_ID").value;
+        const otherSummary = bindCheck.others
+          .map(c => `${c.Customer_ID || "-"} ${c.Full_Name || "-"} [${c.Pipeline_Status || "สนใจ"}]`)
+          .join(", ");
+        const okDup = confirm(
+          `ห้อง ${roomId} มีลูกค้ารายอื่นผูกอยู่แล้ว (${otherSummary})\nยืนยันผูกห้องซ้ำกับลูกค้ารายนี้ต่อใช่หรือไม่?`
+        );
+        if (!okDup) {
+          return false;
+        }
+      }
+
       return true;
     }
 
@@ -2110,22 +2431,27 @@
 
       try {
         setDbConnectionStatus("connecting");
+        const wasEditing = isEditingCustomer;
+        const prevStateSnapshot = originalCustomerState ? { ...originalCustomerState } : null;
+
         const interestTypeVal = document.getElementById("Interest_Type").value;
+        const pipelineStatusVal = document.getElementById("Pipeline_Status").value.trim();
+        const roomIdVal = document.getElementById("Room_ID").value;
         const contractEndVal = String(interestTypeVal || "").trim() === "ซื้อ"
           ? ""
           : document.getElementById("Contract_End").value;
 
         const payload = {
-          action: isEditingCustomer ? "updateCustomer" : "addCustomer",
+          action: wasEditing ? "updateCustomer" : "addCustomer",
           adminUsername: sessionUsername,
           adminPassword: sessionPassword,
-          Customer_ID: isEditingCustomer ? document.getElementById("Customer_ID").value.trim() : "",
+          Customer_ID: wasEditing ? document.getElementById("Customer_ID").value.trim() : "",
           Full_Name: document.getElementById("Full_Name").value.trim(),
           Contact_Channel: document.getElementById("Contact_Channel").value.trim(),
           Contact_Info: document.getElementById("Contact_Info").value.trim(),
           Interest_Type: interestTypeVal,
-          Pipeline_Status: document.getElementById("Pipeline_Status").value.trim(),
-          Room_ID: document.getElementById("Room_ID").value,
+          Pipeline_Status: pipelineStatusVal,
+          Room_ID: roomIdVal,
           Budget_Max: Number(document.getElementById("Budget_Max").value) || 0,
           Preferred_Zone: document.getElementById("Preferred_Zone").value.trim(),
           Move_In_Date: document.getElementById("Move_In_Date").value,
@@ -2146,12 +2472,25 @@
           setDbConnectionStatus("connected");
           setLastSyncedTime(formatNowBangkok());
           touchAdminActivity(true);
+
+          const syncResult = await syncRoomStatusChangesOnSave({
+            wasEditing,
+            prevState: prevStateSnapshot,
+            customerId: result.id,
+            newRoomId: roomIdVal,
+            newPipelineStatus: pipelineStatusVal
+          });
+
+          const baseMsg = wasEditing
+            ? `✅ อัปเดตข้อมูลลูกค้า ${result.id} เรียบร้อยแล้ว`
+            : `✅ บันทึกข้อมูลลูกค้าใหม่สำเร็จ! รหัส ${result.id}`;
+          const noteSuffix = syncResult.notes.length > 0 ? ` (${syncResult.notes.join(" | ")})` : "";
+
           showCustomerStatus(
-            isEditingCustomer
-              ? `✅ อัปเดตข้อมูลลูกค้า ${result.id} เรียบร้อยแล้ว`
-              : `✅ บันทึกข้อมูลลูกค้าใหม่สำเร็จ! รหัส ${result.id}`,
+            `${baseMsg}${noteSuffix}`,
             false,
-            true
+            !syncResult.hasError,
+            syncResult.hasError
           );
           cancelCustomerEditMode();
           await loadCustomersData();
