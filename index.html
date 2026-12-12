@@ -121,6 +121,14 @@
     </div>
 
     <div id="condoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+    <div id="loadMoreContainer" class="hidden mt-8 flex flex-col items-center gap-2">
+      <button type="button" id="loadMoreBtn" onclick="loadMoreCondos()"
+        class="px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl shadow-sm text-sm font-medium transition">
+        แสดงเพิ่มเติม
+      </button>
+      <span id="loadMoreStatusText" class="text-xs text-slate-400"></span>
+    </div>
   </main>
 
   <div id="detailModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
@@ -133,15 +141,65 @@
     </div>
   </div>
 
+  <!-- แผ่นแชร์สำรองสำหรับ Desktop / เบราว์เซอร์ที่ไม่รองรับ Native Share Sheet -->
+  <div id="shareSheetBackdrop" onclick="closeShareSheet()" class="fixed inset-0 bg-black/50 z-[60] hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-5">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-semibold text-base text-slate-800">แชร์ห้องนี้</h3>
+        <button type="button" onclick="closeShareSheet()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <p id="shareSheetRoomTitle" class="text-xs text-slate-500 mb-4 line-clamp-1"></p>
+
+      <div class="grid grid-cols-3 gap-3 text-center mb-4">
+        <button type="button" onclick="shareCopyLink()" class="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-slate-50 transition">
+          <span class="w-12 h-12 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+          </span>
+          <span class="text-xs font-medium text-slate-700">Copy link</span>
+        </button>
+
+        <button type="button" onclick="shareToLine()" class="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-slate-50 transition">
+          <span class="w-12 h-12 rounded-full bg-[#06C755] text-white flex items-center justify-center font-bold text-xs">
+            LINE
+          </span>
+          <span class="text-xs font-medium text-slate-700">LINE</span>
+        </button>
+
+        <button type="button" onclick="shareToMessenger()" class="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-slate-50 transition">
+          <span class="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.453 5.512 3.727 7.21V22l3.405-1.869c.909.252 1.871.388 2.868.388 5.523 0 10-4.145 10-9.243C22 6.145 17.523 2 12 2zm1.007 12.44l-2.548-2.718-4.972 2.718 5.469-5.805 2.61 2.718 4.91-2.718-5.469 5.805z"/>
+            </svg>
+          </span>
+          <span class="text-xs font-medium text-slate-700">Messenger</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 bg-slate-100 rounded-lg px-3 py-2">
+        <input id="shareSheetUrlInput" type="text" readonly class="bg-transparent text-xs text-slate-600 w-full focus:outline-none">
+        <button type="button" onclick="shareCopyLink()" class="text-xs font-semibold text-blue-600 hover:text-blue-700 shrink-0">คัดลอก</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ==========================================
     // *** ตั้งค่า 2 บรรทัดนี้ให้ตรงกับของคุณ ***
     // ==========================================
     const API_URL = "https://script.google.com/macros/s/AKfycbyyitmRGk04S1IyiAjr93nH1hVE1o2b-wQ-ydCTSVf94hkBdQzZolvz-77yXH8JKwzO/exec";
     const DEFAULT_MESSENGER_URL = "https://m.me/condokudhai";
+    const INITIAL_VISIBLE_COUNT = 12;
+    const LOAD_MORE_STEP = 12;
 
     let allCondos = [];
+    let currentFilteredCondos = [];
+    let visibleCount = INITIAL_VISIBLE_COUNT;
     let transitMap = {};
+    let currentModalRoom = null;
+    let initialDeepLinkHandled = false;
 
     function setConnectionStatus(state) {
       const dot = document.getElementById("realtimeDot");
@@ -213,6 +271,153 @@
       return 0;
     }
 
+    function buildRoomShareUrl(roomId) {
+      const url = new URL(window.location.href);
+      if (roomId) {
+        url.searchParams.set("id", roomId);
+      } else {
+        url.searchParams.delete("id");
+      }
+      return url.toString();
+    }
+
+    function syncUrlRoomId(roomId) {
+      try {
+        window.history.replaceState(null, "", buildRoomShareUrl(roomId));
+      } catch (e) {}
+    }
+
+    function buildRoomShareText(item) {
+      const lines = [
+        `${item.Project_Name || ""} (${item.ID || ""})`.trim(),
+        item.Station || item.Zone ? `📍 ${item.Station || item.Zone}` : "",
+        Number(item.Rent_Price) > 0 ? `เช่า ฿${Number(item.Rent_Price).toLocaleString()}/เดือน` : "",
+        Number(item.Sale_Price) > 0 ? `ขาย ฿${Number(item.Sale_Price).toLocaleString()}` : "",
+        buildRoomShareUrl(item.ID)
+      ].filter(Boolean);
+      return lines.join("\n");
+    }
+
+    function showShareFeedback(msg) {
+      const fb = document.getElementById("shareFeedbackText");
+      if (!fb) return;
+      fb.innerText = msg;
+      fb.classList.remove("hidden");
+      clearTimeout(showShareFeedback._timer);
+      showShareFeedback._timer = setTimeout(() => {
+        fb.classList.add("hidden");
+      }, 2500);
+    }
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return ok;
+    }
+
+    function openShareSheet() {
+      if (!currentModalRoom) return;
+      const titleEl = document.getElementById("shareSheetRoomTitle");
+      const urlInput = document.getElementById("shareSheetUrlInput");
+      if (titleEl) {
+        titleEl.innerText = `${currentModalRoom.Project_Name || ""} (${currentModalRoom.ID || ""})`;
+      }
+      if (urlInput) {
+        urlInput.value = buildRoomShareUrl(currentModalRoom.ID);
+      }
+      document.getElementById("shareSheetBackdrop").classList.remove("hidden");
+    }
+
+    function closeShareSheet() {
+      document.getElementById("shareSheetBackdrop").classList.add("hidden");
+    }
+
+    async function handleShareRoom() {
+      if (!currentModalRoom) return;
+      const shareUrl = buildRoomShareUrl(currentModalRoom.ID);
+      const shareTitle = `${currentModalRoom.Project_Name || "คอนโดคัดให้"} (${currentModalRoom.ID || ""})`;
+      const shareText = buildRoomShareText(currentModalRoom);
+
+      const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isHttpOrigin = window.location.protocol === "http:" || window.location.protocol === "https:";
+
+      // เรียก Native Share เฉพาะบนมือถือที่เปิดผ่านเว็บจริง (ป้องกัน Chrome บน Windows แครช)
+      if (isMobileDevice && isHttpOrigin && typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: shareTitle,
+            text: shareText,
+            url: shareUrl
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      // บนคอมพิวเตอร์ (Windows/Mac) เปิดแผ่นแชร์ของหน้าเว็บทันที
+      openShareSheet();
+    }
+
+    async function shareCopyLink() {
+      if (!currentModalRoom) return;
+      const shareUrl = buildRoomShareUrl(currentModalRoom.ID);
+      try {
+        const ok = await copyTextToClipboard(shareUrl);
+        closeShareSheet();
+        showShareFeedback(ok ? "คัดลอกลิงก์ห้องเรียบร้อยแล้ว" : shareUrl);
+      } catch (e) {
+        closeShareSheet();
+        showShareFeedback(shareUrl);
+      }
+    }
+
+    function shareToLine() {
+      if (!currentModalRoom) return;
+      closeShareSheet();
+      const shareUrl = buildRoomShareUrl(currentModalRoom.ID);
+      const text = encodeURIComponent(buildRoomShareText(currentModalRoom));
+      const lineUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${text}`;
+      window.open(lineUrl, "_blank", "noopener,noreferrer");
+    }
+
+    async function shareToMessenger() {
+      if (!currentModalRoom) return;
+      closeShareSheet();
+      const shareUrl = buildRoomShareUrl(currentModalRoom.ID);
+      const shareText = buildRoomShareText(currentModalRoom);
+      try {
+        await copyTextToClipboard(shareText);
+        showShareFeedback("คัดลอกข้อความและลิงก์ห้องไว้แล้ว");
+      } catch (e) {}
+      const fbSendUrl = `https://www.facebook.com/dialog/send?link=${encodeURIComponent(shareUrl)}&redirect_uri=${encodeURIComponent(shareUrl)}`;
+      window.open(fbSendUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function openDeepLinkRoomIfPresent() {
+      if (initialDeepLinkHandled) return;
+      initialDeepLinkHandled = true;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const targetId = String(params.get("id") || "").trim();
+        if (!targetId) return;
+        const found = allCondos.find(r => String(r.ID || "").toLowerCase() === targetId.toLowerCase());
+        if (found) {
+          openModal(found);
+        }
+      } catch (e) {}
+    }
+
     async function init() {
       setConnectionStatus("connecting");
       try {
@@ -231,9 +436,9 @@
         fillSelect("filterRoomType", opts.roomTypes || [], "ทุกรูปแบบ");
         fillSelect("filterPet", opts.petPolicies || [], "ทั้งหมด");
         onLineChange();
-        applyFilters();
         updateLastUpdatedLabel();
         setConnectionStatus("connected");
+        openDeepLinkRoomIfPresent();
       } catch (err) {
         console.error(err);
         setConnectionStatus("error");
@@ -319,7 +524,9 @@
       if (sort === "sale_asc") filtered.sort((a, b) => (Number(a.Sale_Price) || 999999999) - (Number(b.Sale_Price) || 999999999));
       if (sort === "sale_desc") filtered.sort((a, b) => (Number(b.Sale_Price) || 0) - (Number(a.Sale_Price) || 0));
 
-      renderCards(filtered);
+      currentFilteredCondos = filtered;
+      visibleCount = INITIAL_VISIBLE_COUNT;
+      renderCards(currentFilteredCondos);
     }
 
     function resetFilters() {
@@ -362,17 +569,45 @@
       return `<span class="absolute top-3 right-3 bg-slate-700 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">${normalized || "-"}</span>`;
     }
 
+    function updateLoadMoreButton(totalCount, shownCount) {
+      const container = document.getElementById("loadMoreContainer");
+      const btn = document.getElementById("loadMoreBtn");
+      const statusText = document.getElementById("loadMoreStatusText");
+      if (!container || !btn) return;
+
+      if (totalCount > shownCount) {
+        btn.innerText = "แสดงเพิ่มเติม";
+        if (statusText) {
+          statusText.innerText = `${shownCount} จาก ${totalCount} รายการ`;
+        }
+        container.classList.remove("hidden");
+      } else {
+        if (statusText) {
+          statusText.innerText = "";
+        }
+        container.classList.add("hidden");
+      }
+    }
+
+    function loadMoreCondos() {
+      visibleCount += LOAD_MORE_STEP;
+      renderCards(currentFilteredCondos);
+    }
+
     function renderCards(list) {
       document.getElementById("resultCount").innerText = list.length;
       const grid = document.getElementById("condoGrid");
       grid.innerHTML = "";
 
       if (list.length === 0) {
+        updateLoadMoreButton(0, 0);
         grid.innerHTML = `<div class="col-span-full text-center py-16 text-slate-400 bg-white rounded-xl border">ไม่พบห้องที่ตรงตามเงื่อนไขการค้นหา</div>`;
         return;
       }
 
-      list.forEach(item => {
+      const itemsToShow = list.slice(0, visibleCount);
+
+      itemsToShow.forEach((item, idx) => {
         const img = item.Cover_Image || "https://via.placeholder.com/600x400?text=No+Image";
         const petBadge = item.Pet_Friendly === "ได้"
           ? `<span class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-medium">🐾 เลี้ยงสัตว์ได้</span>`
@@ -380,7 +615,7 @@
 
         grid.innerHTML += `
           <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col">
-            <div class="relative h-52 bg-slate-200 cursor-pointer" onclick='openModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+            <div class="relative h-52 bg-slate-200 cursor-pointer" onclick="openModalByIndex(${idx})">
               <img src="${img}" alt="${item.Project_Name}" class="w-full h-full object-cover">
               <span class="absolute top-3 left-3 bg-slate-900/80 text-white text-xs px-2.5 py-1 rounded-md font-medium">${item.ID}</span>
               ${getCardListingBadge(item.Listing_Type)}
@@ -401,7 +636,7 @@
               </div>
               <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
                 <div>${formatPrice(item.Rent_Price, item.Sale_Price)}</div>
-                <button type="button" onclick='openModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'
+                <button type="button" onclick="openModalByIndex(${idx})"
                   class="text-sm bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-lg font-medium">
                   ดูรายละเอียด
                 </button>
@@ -410,6 +645,8 @@
           </div>
         `;
       });
+
+      updateLoadMoreButton(list.length, itemsToShow.length);
     }
 
     function selectPreviewImage(url, btnEl) {
@@ -425,7 +662,15 @@
       }
     }
 
+    function openModalByIndex(idx) {
+      const item = currentFilteredCondos[idx];
+      if (!item) return;
+      openModal(item);
+    }
+
     function openModal(item) {
+      currentModalRoom = item;
+      syncUrlRoomId(item.ID);
       document.getElementById("modalId").innerText = `รหัสทรัพย์: ${item.ID} | ${item.Listing_Type}`;
       const gallery = item.Gallery_Images ? String(item.Gallery_Images).split(",").map(s => s.trim()).filter(Boolean) : [];
       const allImages = [item.Cover_Image, ...gallery].filter(Boolean);
@@ -459,11 +704,21 @@
 
         <div class="bg-slate-50 p-4 rounded-xl mb-5 flex flex-wrap justify-between items-center gap-4 border">
           <div>${formatPrice(item.Rent_Price, item.Sale_Price)}</div>
-          <a href="${messengerUrl}" target="_blank" rel="noopener noreferrer"
-            class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm flex items-center gap-2">
-            💬 สนใจห้องนี้ ทักแชท Facebook
-          </a>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="handleShareRoom()"
+              class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium px-3.5 py-2.5 rounded-lg text-sm flex items-center gap-1.5 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              <span>แชร์</span>
+            </button>
+            <a href="${messengerUrl}" target="_blank" rel="noopener noreferrer"
+              class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm flex items-center gap-2">
+              💬 สนใจห้องนี้ ทักแชท Facebook
+            </a>
+          </div>
         </div>
+        <div id="shareFeedbackText" class="hidden text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg mb-4"></div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-5">
           <div class="bg-slate-50 p-3 rounded-lg"><span class="text-slate-400 block text-xs">รูปแบบห้อง</span><strong>${item.Room_Type || "-"}</strong></div>
@@ -486,6 +741,9 @@
     }
 
     function closeModal() {
+      closeShareSheet();
+      currentModalRoom = null;
+      syncUrlRoomId("");
       document.getElementById("detailModal").classList.add("hidden");
     }
 
