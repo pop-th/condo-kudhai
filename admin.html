@@ -109,7 +109,8 @@
       <div class="flex flex-wrap gap-2">
         <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">➕ เพิ่ม / แก้ไขห้อง</button>
         <button type="button" id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">📋 รายการห้องทั้งหมด</button>
-        <button type="button" id="tabCustomersBtn" onclick="switchTab('customers')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">👥 จัดการลูกค้า</button>
+        <button type="button" id="tabCustomerFormBtn" onclick="switchTab('customerForm')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">➕ เพิ่ม / แก้ไขลูกค้า</button>
+        <button type="button" id="tabCustomersBtn" onclick="switchTab('customers')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">👥 รายชื่อลูกค้าทั้งหมด</button>
       </div>
       <div id="lastSyncedText" class="text-xs text-slate-500">
         🕒 ข้อมูลอัปเดตล่าสุด: -
@@ -310,29 +311,8 @@
       </div>
     </div>
 
-    <!-- แท็บจัดการลูกค้า (Customers) -->
-    <div id="customersSection" class="hidden space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500">ลูกค้าทั้งหมด</div>
-          <div id="statTotalCustomers" class="text-2xl font-bold text-slate-800 mt-1">0</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500">กำลังติดตาม (สนใจ / นัดชม / วางจอง)</div>
-          <div id="statActiveCustomers" class="text-2xl font-bold text-blue-600 mt-1">0</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500">ปิดดีลแล้ว (ปิดเช่า / ปิดซื้อ)</div>
-          <div id="statClosedCustomers" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
-          <div class="text-xs text-slate-500">สัญญาใกล้หมด (≤ 30 วัน)</div>
-          <div id="statExpiringContracts" class="text-2xl font-bold text-amber-600 mt-1">0</div>
-          <div id="statExpiringContractsSub" class="text-[11px] text-slate-400 mt-0.5">เร่งด่วน ≤7 วัน: 0 / หมดอายุแล้ว: 0</div>
-        </div>
-      </div>
-
-      <form id="customerForm" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+    <!-- แท็บเพิ่ม / แก้ไขลูกค้า -->
+    <form id="customerForm" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
         <div id="customerEditBanner" class="hidden bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl flex justify-between items-center text-sm">
           <span>กำลังแก้ไขข้อมูลลูกค้า: <strong id="editingCustomerIdLabel"></strong></span>
           <button type="button" onclick="cancelCustomerEditMode()" class="text-xs bg-white border border-blue-300 px-2.5 py-1 rounded-lg hover:bg-blue-100">ยกเลิก / เพิ่มลูกค้าใหม่</button>
@@ -456,7 +436,29 @@
         <button type="submit" id="submitCustomerBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl shadow transition">
           บันทึกข้อมูลลูกค้าใหม่
         </button>
-      </form>
+    </form>
+
+    <!-- แท็บรายชื่อลูกค้าทั้งหมด -->
+    <div id="customersSection" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">ลูกค้าทั้งหมด</div>
+          <div id="statTotalCustomers" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">กำลังติดตาม (สนใจ / นัดชม / วางจอง)</div>
+          <div id="statActiveCustomers" class="text-2xl font-bold text-blue-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">ปิดดีลแล้ว (ปิดเช่า / ปิดซื้อ)</div>
+          <div id="statClosedCustomers" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <div class="text-xs text-slate-500">สัญญาใกล้หมด (≤ 30 วัน)</div>
+          <div id="statExpiringContracts" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+          <div id="statExpiringContractsSub" class="text-[11px] text-slate-400 mt-0.5">เร่งด่วน ≤7 วัน: 0 / หมดอายุแล้ว: 0</div>
+        </div>
+      </div>
 
       <!-- รายการลูกค้าทั้งหมด -->
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
@@ -464,6 +466,7 @@
           <div class="flex items-center gap-2">
             <h2 class="font-semibold text-base">รายชื่อลูกค้าในระบบ</h2>
             <span id="customerCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
+            <button type="button" onclick="loadCustomersData()" class="text-xs text-blue-600 hover:underline">🔄 รีเฟรชรายการ</button>
           </div>
           <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <input type="search" id="searchCustomerInput" oninput="onCustomerFilterChange()" placeholder="ค้นหาชื่อ / CU-XXXX / CD-XXXX..."
@@ -510,8 +513,8 @@
           <h3 id="detailCustomerTitle" class="font-bold text-base text-slate-800">รายละเอียดลูกค้า</h3>
           <p id="detailCustomerSub" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeCustomerDetailModal()" class="text-xs text-slate-500 hover:text-slate-800 bg-white border border-slate-300 px-3 py-1.5 rounded-lg">
-          ✕ ปิด
+        <button type="button" onclick="closeCustomerDetailModal()" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">
+          &times;
         </button>
       </div>
       <div id="customerDetailBody" class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700"></div>
@@ -534,8 +537,8 @@
           <h3 id="detailRoomTitle" class="font-bold text-base text-slate-800">รายละเอียดห้อง</h3>
           <p id="detailRoomSub" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeRoomDetailModal()" class="text-xs text-slate-500 hover:text-slate-800 bg-white border border-slate-300 px-3 py-1.5 rounded-lg">
-          ✕ ปิด
+        <button type="button" onclick="closeRoomDetailModal()" aria-label="ปิดหน้าต่าง" title="ปิดหน้าต่าง" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">
+          &times;
         </button>
       </div>
       <div id="roomDetailBody" class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700"></div>
@@ -1261,10 +1264,12 @@
 
       const formEl = document.getElementById("condoForm");
       const manageEl = document.getElementById("manageSection");
+      const customerFormEl = document.getElementById("customerForm");
       const custEl = document.getElementById("customersSection");
 
       const tabFormBtn = document.getElementById("tabFormBtn");
       const tabManageBtn = document.getElementById("tabManageBtn");
+      const tabCustomerFormBtn = document.getElementById("tabCustomerFormBtn");
       const tabCustomersBtn = document.getElementById("tabCustomersBtn");
 
       const inactiveClass = "px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border";
@@ -1272,10 +1277,12 @@
 
       formEl.classList.add("hidden");
       manageEl.classList.add("hidden");
+      customerFormEl.classList.add("hidden");
       custEl.classList.add("hidden");
 
       tabFormBtn.className = inactiveClass;
       tabManageBtn.className = inactiveClass;
+      tabCustomerFormBtn.className = inactiveClass;
       tabCustomersBtn.className = inactiveClass;
 
       if (tab === "form") {
@@ -1297,6 +1304,16 @@
 
         adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
         loadOptionsAndStock();
+      } else if (tab === "customerForm") {
+        customerFormEl.classList.remove("hidden");
+        tabCustomerFormBtn.className = activeClass;
+        if (!preserveFormState) {
+          populateCustomerDropdownOptions();
+          onInterestTypeChange();
+          loadOptionsAndStock({ silentListRender: true }).then(() => {
+            loadCustomersData({ preserveFormSelection: true });
+          });
+        }
       } else if (tab === "customers") {
         custEl.classList.remove("hidden");
         tabCustomersBtn.className = activeClass;
@@ -2476,8 +2493,9 @@
       return { hasError, notes };
     }
 
-    async function loadCustomersData() {
+    async function loadCustomersData(options = {}) {
       if (!ensureActiveSession()) return;
+      const preserveFormSelection = Boolean(options.preserveFormSelection);
       setDbConnectionStatus("connecting");
       document.getElementById("customersList").innerHTML = `<div class="text-center py-6 text-slate-400">กำลังโหลดข้อมูลลูกค้า...</div>`;
 
@@ -2504,18 +2522,20 @@
               ...result.customerOptions
             };
           }
+          const savedRoomId = preserveFormSelection ? document.getElementById("Room_ID").value : "";
+          const savedPipeline = preserveFormSelection ? document.getElementById("Pipeline_Status").value : null;
           populateCustomerDropdownOptions();
-          onInterestTypeChange();
+          onInterestTypeChange(savedRoomId, savedPipeline);
           updateCustomerStats();
           renderCustomersList();
         } else {
           setDbConnectionStatus("connected");
-          onInterestTypeChange();
+          if (!preserveFormSelection) onInterestTypeChange();
           document.getElementById("customersList").innerHTML = `<div class="text-center py-6 text-red-500">โหลดข้อมูลลูกค้าไม่สำเร็จ: ${result.message || ""}</div>`;
         }
       } catch (err) {
         setDbConnectionStatus("error");
-        onInterestTypeChange();
+        if (!preserveFormSelection) onInterestTypeChange();
         document.getElementById("customersList").innerHTML = `<div class="text-center py-6 text-red-500">เชื่อมต่อระบบไม่สำเร็จ</div>`;
       }
     }
@@ -2772,7 +2792,8 @@
       retainedCustomerDocs = parseMediaUrls(cust.Documents);
       refreshRetainedCustomerDocsUI();
 
-      document.getElementById("customerForm").scrollIntoView({ behavior: "smooth" });
+      switchTab("customerForm", { preserveFormState: true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function cancelCustomerEditMode() {
