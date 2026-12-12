@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel - จัดการสต็อกคอนโดคัดให้</title>
+  <title>Admin Panel - จัดการสต็อกและลูกค้า คอนโดคัดให้</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -13,7 +13,7 @@
 <body class="text-slate-800 pb-16">
 
   <header class="bg-slate-900 text-white py-4 px-4 shadow sticky top-0 z-30">
-    <div class="max-w-3xl mx-auto flex flex-wrap justify-between items-center gap-2">
+    <div class="max-w-4xl mx-auto flex flex-wrap justify-between items-center gap-2">
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="font-semibold text-lg">⚙️ ระบบจัดการหลังบ้าน (Admin)</h1>
         <span id="loggedAdminBadge" class="hidden text-xs bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 px-2.5 py-0.5 rounded-full"></span>
@@ -38,7 +38,7 @@
     <form id="loginForm" class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-4">
       <div>
         <h2 class="text-lg font-bold text-slate-800">เข้าสู่ระบบแอดมิน</h2>
-        <p class="text-xs text-slate-500 mt-1">กรอกชื่อผู้ใช้และรหัสผ่านแอดมินเพื่อปลดล็อกหน้าจัดการสต็อก</p>
+        <p class="text-xs text-slate-500 mt-1">กรอกชื่อผู้ใช้และรหัสผ่านแอดมินเพื่อปลดล็อกหน้าจัดการสต็อกและลูกค้า</p>
       </div>
 
       <div>
@@ -62,7 +62,7 @@
   </section>
 
   <!-- เนื้อหาหน้าจัดการ -->
-  <main id="adminWorkspace" class="hidden max-w-3xl mx-auto px-4 mt-6 space-y-6">
+  <main id="adminWorkspace" class="hidden max-w-4xl mx-auto px-4 mt-6 space-y-6">
 
     <!-- กล่องเปลี่ยนรหัสผ่าน -->
     <section id="changePasswordPanel" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-200 space-y-4">
@@ -104,9 +104,16 @@
       </form>
     </section>
 
-    <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-      <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">➕ เพิ่ม / แก้ไขห้อง</button>
-      <button type="button" id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">📋 รายการห้องทั้งหมด</button>
+    <!-- แถบเลือกเมนู + ข้อมูลอัปเดตล่าสุด -->
+    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">➕ เพิ่ม / แก้ไขห้อง</button>
+        <button type="button" id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">📋 รายการห้องทั้งหมด</button>
+        <button type="button" id="tabCustomersBtn" onclick="switchTab('customers')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">👥 จัดการลูกค้า</button>
+      </div>
+      <div id="lastSyncedText" class="text-xs text-slate-500">
+        🕒 ข้อมูลอัปเดตล่าสุด: -
+      </div>
     </div>
 
     <form id="condoForm" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
@@ -297,7 +304,202 @@
       </div>
     </div>
 
+    <!-- แท็บจัดการลูกค้า (Customers) -->
+    <div id="customersSection" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">ลูกค้าทั้งหมด</div>
+          <div id="statTotalCustomers" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">กำลังติดตาม (สนใจ / นัดชม / วางจอง)</div>
+          <div id="statActiveCustomers" class="text-2xl font-bold text-blue-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">ปิดดีลแล้ว (ปิดเช่า / ปิดซื้อ)</div>
+          <div id="statClosedCustomers" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <div class="text-xs text-slate-500">สัญญาใกล้หมด (≤ 30 วัน)</div>
+          <div id="statExpiringContracts" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+          <div id="statExpiringContractsSub" class="text-[11px] text-slate-400 mt-0.5">เร่งด่วน ≤7 วัน: 0 / หมดอายุแล้ว: 0</div>
+        </div>
+      </div>
+
+      <form id="customerForm" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+        <div id="customerEditBanner" class="hidden bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl flex justify-between items-center text-sm">
+          <span>กำลังแก้ไขข้อมูลลูกค้า: <strong id="editingCustomerIdLabel"></strong></span>
+          <button type="button" onclick="cancelCustomerEditMode()" class="text-xs bg-white border border-blue-300 px-2.5 py-1 rounded-lg hover:bg-blue-100">ยกเลิก / เพิ่มลูกค้าใหม่</button>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <h2 class="font-semibold text-base text-slate-800">ฟอร์มข้อมูลลูกค้า</h2>
+          <button type="button" onclick="loadCustomersData()" class="text-xs text-blue-600 hover:underline">🔄 โหลดข้อมูลลูกค้าใหม่</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">รหัสลูกค้า (รันอัตโนมัติ)</label>
+            <input type="text" id="Customer_ID" readonly placeholder="ระบบสร้าง CU-XXXX อัตโนมัติ"
+              class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-100 text-slate-500 cursor-not-allowed">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อ-นามสกุล / ชื่อเล่น <span class="text-rose-600 font-semibold">*</span></label>
+            <input type="text" id="Full_Name" required placeholder="เช่น คุณสมชาย ใจดี"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ช่องทางติดต่อ <span class="text-rose-600 font-semibold">*</span></label>
+            <select id="Contact_Channel" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ข้อมูลติดต่อ (LINE / เบอร์โทร / ลิงก์แชต) <span class="text-rose-600 font-semibold">*</span></label>
+            <input type="text" id="Contact_Info" required placeholder="เช่น @lineid หรือ 08x-xxx-xxxx"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ความต้องการ <span class="text-rose-600 font-semibold">*</span></label>
+            <select id="Interest_Type" onchange="onInterestTypeChange()" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">สถานะการขาย (Pipeline) <span class="text-rose-600 font-semibold">*</span></label>
+            <select id="Pipeline_Status" required class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">
+              ผูกกับรหัสห้องใน Stock <span id="roomFilterHint" class="text-blue-600 font-normal">(กรองเฉพาะห้องว่างตามความต้องการ)</span>
+            </label>
+            <select id="Room_ID" onchange="onCustomerRoomChange()" class="w-full border rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อโครงการที่ผูกไว้</label>
+            <input type="text" id="Project_Ref_Preview" readonly placeholder="เลือกห้องด้านบนเพื่อดูชื่อโครงการ"
+              class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-100 text-slate-600">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">งบประมาณสูงสุด (บาท) <span class="text-rose-600 font-semibold">*</span></label>
+            <input type="number" id="Budget_Max" required min="1" placeholder="เช่น 25000 หรือ 4500000"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">โซน / สถานีที่ต้องการ</label>
+            <input type="text" id="Preferred_Zone" placeholder="เช่น สุขุมวิท, ลาซาล, MRT ลาดพร้าว"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">วันที่ต้องการเข้าอยู่</label>
+            <input type="date" id="Move_In_Date"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+        </div>
+
+        <div id="dealContractGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ราคาปิดดีล (บาท)</label>
+            <input type="number" id="Deal_Price" placeholder="เช่น 22000"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">วันเริ่มสัญญา</label>
+            <input type="date" id="Contract_Start"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+          <div id="contractEndGroup">
+            <label class="block text-xs font-medium text-slate-500 mb-1">วันสิ้นสุดสัญญา</label>
+            <input type="date" id="Contract_End"
+              class="w-full border rounded-lg px-3 py-2 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">หมายเหตุ</label>
+          <textarea id="Customer_Note" rows="2" placeholder="เช่น มีแมว 1 ตัว, ขอที่จอดรถ, รอเช็กห้องใหม่..."
+            class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
+        </div>
+
+        <div id="customerStatusBox" class="hidden p-3 rounded-lg text-sm font-medium text-center"></div>
+
+        <button type="submit" id="submitCustomerBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl shadow transition">
+          บันทึกข้อมูลลูกค้าใหม่
+        </button>
+      </form>
+
+      <!-- รายการลูกค้าทั้งหมด -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="font-semibold text-base">รายชื่อลูกค้าในระบบ</h2>
+            <span id="customerCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input type="search" id="searchCustomerInput" oninput="onCustomerFilterChange()" placeholder="ค้นหาชื่อ / CU-XXXX / CD-XXXX..."
+              class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-blue-600">
+            <select id="filterCustomerInterest" onchange="onCustomerFilterChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">ทุกความต้องการ</option>
+              <option value="เช่า">เช่า</option>
+              <option value="ซื้อ">ซื้อ</option>
+              <option value="ซื้อหรือเช่า">ซื้อหรือเช่า</option>
+            </select>
+            <select id="filterCustomerPipeline" onchange="onCustomerFilterChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">ทุกสถานะดีล</option>
+            </select>
+            <select id="filterCustomerContract" onchange="onCustomerFilterChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">ทุกสถานะสัญญา</option>
+              <option value="EXPIRING_30">⏰ ใกล้หมดใน 30 วัน</option>
+              <option value="EXPIRING_7">🚨 เร่งด่วน ≤ 7 วัน</option>
+              <option value="EXPIRED">⛔ หมดอายุแล้ว</option>
+            </select>
+            <button type="button" id="resetCustomerFiltersBtn" onclick="resetCustomerFilters()"
+              class="border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium transition">
+              ล้างตัวกรอง
+            </button>
+          </div>
+        </div>
+        <div id="customersList" class="space-y-3 text-sm text-slate-600">กำลังโหลดข้อมูลลูกค้า...</div>
+        <div id="customerLoadMoreContainer" class="hidden mt-6 flex flex-col items-center gap-1.5">
+          <button type="button" id="customerLoadMoreBtn" onclick="loadMoreCustomers()"
+            class="px-5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl shadow-sm text-xs font-medium transition">
+            แสดงเพิ่มเติม
+          </button>
+          <span id="customerLoadMoreStatusText" class="text-xs text-slate-400"></span>
+        </div>
+      </div>
+    </div>
+
   </main>
+
+  <!-- Modal แสดงรายละเอียดลูกค้า -->
+  <div id="customerDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="closeCustomerDetailModal(event)">
+    <div id="customerDetailCard" class="bg-white w-full max-w-2xl rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="flex justify-between items-center px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div>
+          <h3 id="detailCustomerTitle" class="font-bold text-base text-slate-800">รายละเอียดลูกค้า</h3>
+          <p id="detailCustomerSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeCustomerDetailModal()" class="text-xs text-slate-500 hover:text-slate-800 bg-white border border-slate-300 px-3 py-1.5 rounded-lg">
+          ✕ ปิด
+        </button>
+      </div>
+      <div id="customerDetailBody" class="p-6 overflow-y-auto space-y-4 text-sm text-slate-700"></div>
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button type="button" id="detailEditBtn" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-4 py-2 rounded-lg font-medium">
+          ✏️ แก้ไขข้อมูลลูกค้านี้
+        </button>
+        <button type="button" onclick="closeCustomerDetailModal()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs px-4 py-2 rounded-lg font-medium">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // ==========================================
@@ -310,6 +512,10 @@
     const DEFAULT_LISTING_TYPE = "";
     const ADMIN_INITIAL_VISIBLE_COUNT = 20;
     const ADMIN_LOAD_MORE_STEP = 20;
+    const CUSTOMER_INITIAL_VISIBLE_COUNT = 20;
+    const CUSTOMER_LOAD_MORE_STEP = 20;
+    const CONTRACT_WARNING_DAYS = 30;
+    const CONTRACT_URGENT_DAYS = 7;
 
     const SESSION_STORAGE_KEY = "condokudhai_admin_session_v1";
     const IDLE_TIMEOUT_HOURS = 1; // ตัดออกจากระบบอัตโนมัติเมื่อไม่ได้ใช้งานเกินกี่ชั่วโมง
@@ -327,6 +533,135 @@
     let isEditing = false;
     let originalRoom = null;
 
+    let allCustomers = [];
+    let customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
+    let customerOptions = {
+      contactChannels: ["Facebook", "LINE", "Phone", "Instagram", "TikTok", "Walk-in / แนะนำ"],
+      interestTypes: ["เช่า", "ซื้อ", "ซื้อหรือเช่า"],
+      pipelineStatuses: ["สนใจ", "นัดชมห้อง", "วางจอง", "ปิดเช่า", "ปิดซื้อ", "ยกเลิก"],
+      petNeeds: [],
+      rooms: []
+    };
+    let isEditingCustomer = false;
+    let customersLoadedOnce = false;
+
+    function formatNowBangkok() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Bangkok",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).formatToParts(now);
+
+      const map = {};
+      parts.forEach(p => {
+        if (p.type !== "literal") map[p.type] = p.value;
+      });
+      return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}:${map.second}`;
+    }
+
+    function getTodayBangkokDateOnly() {
+      const dateStr = formatNowBangkok().slice(0, 10);
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function parseDateOnlyUtc(rawVal) {
+      if (!rawVal) return null;
+      if (rawVal instanceof Date) {
+        if (isNaN(rawVal.getTime())) return null;
+        return new Date(Date.UTC(rawVal.getFullYear(), rawVal.getMonth(), rawVal.getDate()));
+      }
+      const str = String(rawVal).trim();
+      const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      }
+      const parsed = new Date(str);
+      if (isNaN(parsed.getTime())) return null;
+      return new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+    }
+
+    function formatDateDisplay(rawVal) {
+      const dt = parseDateOnlyUtc(rawVal);
+      if (!dt) return String(rawVal || "").trim();
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(dt.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getContractExpiryInfo(customer) {
+      const pipeline = String(customer.Pipeline_Status || "").trim();
+      if (pipeline !== "ปิดเช่า") return null;
+
+      const endUtc = parseDateOnlyUtc(customer.Contract_End);
+      if (!endUtc) return null;
+
+      const todayUtc = getTodayBangkokDateOnly();
+      const diffDays = Math.round((endUtc.getTime() - todayUtc.getTime()) / (24 * 60 * 60 * 1000));
+      const dateText = formatDateDisplay(customer.Contract_End);
+
+      if (diffDays < 0) {
+        const overdueDays = Math.abs(diffDays);
+        return {
+          level: "EXPIRED",
+          diffDays,
+          dateText,
+          label: `หมดอายุแล้ว (${overdueDays} วัน)`,
+          detailText: `สัญญาเช่าหมดอายุเมื่อ ${dateText} (เลยกำหนดมาแล้ว ${overdueDays} วัน)`,
+          badgeHtml: `<span class="bg-rose-100 text-rose-800 border border-rose-200 text-[11px] px-2 py-0.5 rounded-full font-medium">⛔ หมดอายุแล้ว (${overdueDays} วัน)</span>`
+        };
+      }
+
+      if (diffDays <= CONTRACT_URGENT_DAYS) {
+        const dayText = diffDays === 0 ? "หมดอายุวันนี้" : `เหลืออีก ${diffDays} วัน`;
+        return {
+          level: "URGENT",
+          diffDays,
+          dateText,
+          label: `${dayText} (${dateText})`,
+          detailText: `สัญญาเช่า${diffDays === 0 ? "หมดอายุวันนี้" : `จะหมดอายุในอีก ${diffDays} วัน`} (${dateText})`,
+          badgeHtml: `<span class="bg-red-100 text-red-800 border border-red-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🚨 ${dayText}</span>`
+        };
+      }
+
+      if (diffDays <= CONTRACT_WARNING_DAYS) {
+        return {
+          level: "WARNING",
+          diffDays,
+          dateText,
+          label: `เหลืออีก ${diffDays} วัน (${dateText})`,
+          detailText: `สัญญาเช่าจะหมดอายุในอีก ${diffDays} วัน (${dateText})`,
+          badgeHtml: `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[11px] px-2 py-0.5 rounded-full font-medium">⏰ เหลืออีก ${diffDays} วัน</span>`
+        };
+      }
+
+      return {
+        level: "NORMAL",
+        diffDays,
+        dateText,
+        label: `เหลืออีก ${diffDays} วัน (${dateText})`,
+        detailText: `สัญญาเช่ายังมีผล เหลืออีก ${diffDays} วัน (ครบกำหนด ${dateText})`,
+        badgeHtml: `<span class="bg-slate-100 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-medium">📅 เหลือ ${diffDays} วัน</span>`
+      };
+    }
+
+    function setLastSyncedTime(formattedText = "") {
+      const el = document.getElementById("lastSyncedText");
+      if (!el) return;
+      if (!formattedText) {
+        el.innerText = "🕒 ข้อมูลอัปเดตล่าสุด: -";
+        return;
+      }
+      el.innerText = `🕒 ข้อมูลอัปเดตล่าสุด: ${formattedText}`;
+    }
+
     // ==========================================
     // จัดการเซสชันและตัวจับเวลาไม่ได้ใช้งาน (Idle Timeout)
     // ==========================================
@@ -340,9 +675,7 @@
           lastActiveAt: now
         }));
         lastActivityWriteMs = now;
-      } catch (e) {
-        // กรณีเบราว์เซอร์บล็อก localStorage ให้ทำงานในหน่วยความจำปกติ
-      }
+      } catch (e) {}
     }
 
     function clearAdminSession() {
@@ -678,6 +1011,9 @@
       sessionUsername = "";
       sessionPassword = "";
       sessionDisplayName = "";
+      customersLoadedOnce = false;
+      setLastSyncedTime("");
+      closeCustomerDetailModal();
       clearAdminSession();
       if (idleCheckTimer) {
         clearInterval(idleCheckTimer);
@@ -694,6 +1030,7 @@
       toggleChangePasswordPanel(false);
       document.getElementById("loginSection").classList.remove("hidden");
       cancelEditMode();
+      cancelCustomerEditMode();
 
       const errBox = document.getElementById("loginError");
       if (errBox) {
@@ -708,18 +1045,44 @@
     }
 
     function switchTab(tab) {
+      const formEl = document.getElementById("condoForm");
+      const manageEl = document.getElementById("manageSection");
+      const custEl = document.getElementById("customersSection");
+
+      const tabFormBtn = document.getElementById("tabFormBtn");
+      const tabManageBtn = document.getElementById("tabManageBtn");
+      const tabCustomersBtn = document.getElementById("tabCustomersBtn");
+
+      const inactiveClass = "px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border";
+      const activeClass = "px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white";
+
+      formEl.classList.add("hidden");
+      manageEl.classList.add("hidden");
+      custEl.classList.add("hidden");
+
+      tabFormBtn.className = inactiveClass;
+      tabManageBtn.className = inactiveClass;
+      tabCustomersBtn.className = inactiveClass;
+
       if (tab === "form") {
-        document.getElementById("condoForm").classList.remove("hidden");
-        document.getElementById("manageSection").classList.add("hidden");
-        document.getElementById("tabFormBtn").className = "px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white";
-        document.getElementById("tabManageBtn").className = "px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border";
-      } else {
-        document.getElementById("condoForm").classList.add("hidden");
-        document.getElementById("manageSection").classList.remove("hidden");
-        document.getElementById("tabManageBtn").className = "px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white";
-        document.getElementById("tabFormBtn").className = "px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border";
+        formEl.classList.remove("hidden");
+        tabFormBtn.className = activeClass;
+      } else if (tab === "manage") {
+        manageEl.classList.remove("hidden");
+        tabManageBtn.className = activeClass;
         adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
         renderStockList();
+      } else if (tab === "customers") {
+        custEl.classList.remove("hidden");
+        tabCustomersBtn.className = activeClass;
+        populateCustomerDropdownOptions();
+        onInterestTypeChange();
+        if (!customersLoadedOnce) {
+          loadCustomersData();
+        } else {
+          customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
+          renderCustomersList();
+        }
       }
     }
 
@@ -743,7 +1106,9 @@
         fillSelect("Furnishing", opts.furnishings || []);
         onLineChange();
         renderStockList();
+        updateFilteredRoomDropdown();
         setDbConnectionStatus("connected");
+        setLastSyncedTime(formatNowBangkok());
       } catch (err) {
         setDbConnectionStatus("error");
         alert("ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบ API_URL");
@@ -827,7 +1192,6 @@
       onLineChange();
     }
 
-    // ย่อขนาดรูปอัตโนมัติก่อนอัปโหลดไป Cloudinary (กว้างสูงสุด 1600px, JPEG 82%)
     function compressImageFile(file, maxWidth = 1600, quality = 0.82) {
       return new Promise((resolve) => {
         if (!file || !file.type.startsWith("image/")) {
@@ -967,6 +1331,7 @@
 
         if (result.status === "success") {
           setDbConnectionStatus("connected");
+          setLastSyncedTime(formatNowBangkok());
           touchAdminActivity(true);
           const box = document.getElementById("statusBox");
           box.className = "p-3 rounded-lg text-sm font-medium text-center bg-green-50 text-green-700";
@@ -1025,7 +1390,6 @@
       const str = String(rawValue).trim();
       if (!str) return "";
 
-      // คงรูปแบบ "YYYY-MM-DD HH:mm:ss" ตามที่เก็บในชีตโดยไม่ให้บวก/ลบ timezone เพิ่ม
       const plainMatch = str.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})/);
       if (plainMatch) {
         return `${plainMatch[1]} ${plainMatch[2]}`;
@@ -1040,20 +1404,32 @@
       return str;
     }
 
-    function getRoomLastUpdatedText(item) {
+    function getAuditSummaryText(item) {
       const updatedAt = formatAuditDateTime(item.Updated_At);
       const updatedBy = String(item.Updated_By || "").trim();
-      if (updatedAt) {
-        return `อัปเดตล่าสุด: ${updatedAt}${updatedBy ? ` (โดย ${updatedBy})` : ""}`;
+      if (updatedAt || updatedBy) {
+        const timePart = updatedAt || "-";
+        const byPart = updatedBy ? ` (โดย ${updatedBy})` : "";
+        return `อัปเดตล่าสุด: ${timePart}${byPart}`;
       }
 
       const createdAt = formatAuditDateTime(item.Created_At);
       const createdBy = String(item.Created_By || "").trim();
-      if (createdAt) {
-        return `บันทึกเมื่อ: ${createdAt}${createdBy ? ` (โดย ${createdBy})` : ""}`;
+      if (createdAt || createdBy) {
+        const timePart = createdAt || "-";
+        const byPart = createdBy ? ` (โดย ${createdBy})` : "";
+        return `บันทึกเมื่อ: ${timePart}${byPart}`;
       }
 
       return "อัปเดตล่าสุด: -";
+    }
+
+    function getRoomLastUpdatedText(item) {
+      return getAuditSummaryText(item);
+    }
+
+    function getCustomerAuditText(item) {
+      return getAuditSummaryText(item);
     }
 
     function onManageFilterChange() {
@@ -1109,7 +1485,7 @@
       }
 
       const filtered = currentStock.filter(item => {
-        const matchesStatus = selectedStatus === "ALL" || String(item.Status || "Available") === selectedStatus;
+        const matchesStatus = selectedStatus === "ALL" || String(item.Status || "Available").trim() === selectedStatus;
         if (!matchesStatus) return false;
         if (!query) return true;
 
@@ -1133,7 +1509,7 @@
       const statuses = ["Available", "Booked", "Rented", "Sold"];
 
       container.innerHTML = itemsToShow.map(item => {
-        const itemStatus = item.Status || "Available";
+        const itemStatus = String(item.Status || "Available").trim();
         const optionsHtml = statuses.map(st =>
           `<option value="${st}" ${itemStatus === st ? "selected" : ""}>${st}</option>`
         ).join("");
@@ -1172,7 +1548,7 @@
       if (!ensureActiveSession()) return;
 
       const room = currentStock.find(r => String(r.ID) === String(id));
-      const currentStatus = room ? (room.Status || "Available") : "";
+      const currentStatus = room ? String(room.Status || "Available").trim() : "";
       const newStatus = document.getElementById(`status-${id}`).value;
       if (newStatus === currentStatus) return;
 
@@ -1194,6 +1570,7 @@
         const result = await res.json();
         if (result.status === "success") {
           setDbConnectionStatus("connected");
+          setLastSyncedTime(formatNowBangkok());
           touchAdminActivity(true);
           alert(`อัปเดตสถานะ ${id} เรียบร้อยแล้ว`);
           loadOptionsAndStock();
@@ -1207,12 +1584,768 @@
       }
     }
 
+    // ==========================================
+    // ส่วนจัดการข้อมูลลูกค้า (Customers)
+    // ==========================================
+    function normalizeRoomItem(raw) {
+      const roomId = String(raw.id || raw.ID || "").trim();
+      if (!roomId) return null;
+
+      const proj = String(raw.projectName || raw.Project_Name || "").trim();
+      const st = String(raw.status || raw.Status || "").trim();
+      const listingType = String(raw.listingType || raw.Listing_Type || "").trim();
+      const rentPrice = Number(raw.rentPrice !== undefined ? raw.rentPrice : raw.Rent_Price) || 0;
+      const salePrice = Number(raw.salePrice !== undefined ? raw.salePrice : raw.Sale_Price) || 0;
+
+      const lowerListing = listingType.toLowerCase();
+      const canRent =
+        lowerListing.includes("rent") ||
+        listingType.includes("เช่า") ||
+        (!listingType && rentPrice > 0);
+      const canSale =
+        lowerListing.includes("sale") ||
+        listingType.includes("ขาย") ||
+        (!listingType && salePrice > 0);
+
+      const isAvailable = st.toLowerCase() === "available" || st === "ว่าง";
+
+      return {
+        id: roomId,
+        projectName: proj,
+        status: st,
+        listingType: listingType,
+        rentPrice: rentPrice,
+        salePrice: salePrice,
+        isAvailable: isAvailable,
+        canRent: canRent,
+        canSale: canSale,
+        label: proj ? `${roomId} - ${proj} [${listingType || "-"} | ${st || "-"}]` : roomId
+      };
+    }
+
+    function buildRoomOptionListFromCurrentState() {
+      const fromStock = (currentStock || []).map(normalizeRoomItem).filter(Boolean);
+      const fromApi = Array.isArray(customerOptions.rooms)
+        ? customerOptions.rooms.map(normalizeRoomItem).filter(Boolean)
+        : [];
+
+      const mergedMap = new Map();
+      fromApi.forEach(item => mergedMap.set(item.id, item));
+      fromStock.forEach(item => mergedMap.set(item.id, item));
+      return Array.from(mergedMap.values());
+    }
+
+    function getFilteredPipelineOptions(interestType) {
+      const allPipelines = customerOptions.pipelineStatuses || [];
+      const normalizedInterest = String(interestType || "").trim();
+
+      if (normalizedInterest === "เช่า") {
+        return allPipelines.filter(st => String(st).trim() !== "ปิดซื้อ");
+      }
+      if (normalizedInterest === "ซื้อ") {
+        return allPipelines.filter(st => String(st).trim() !== "ปิดเช่า");
+      }
+      return allPipelines;
+    }
+
+    function updatePipelineDropdownByInterest(preferredValue = null) {
+      const interestType = String(document.getElementById("Interest_Type").value || "").trim();
+      const pipelineEl = document.getElementById("Pipeline_Status");
+      if (!pipelineEl) return;
+
+      const currentVal = preferredValue !== null ? String(preferredValue || "").trim() : String(pipelineEl.value || "").trim();
+      const allowedPipelines = getFilteredPipelineOptions(interestType);
+
+      pipelineEl.innerHTML = `<option value="">-- เลือกสถานะการขาย --</option>` +
+        allowedPipelines.map(v => `<option value="${v}">${v}</option>`).join("");
+
+      if (currentVal && allowedPipelines.includes(currentVal)) {
+        pipelineEl.value = currentVal;
+      } else if (allowedPipelines.includes("สนใจ")) {
+        pipelineEl.value = "สนใจ";
+      } else {
+        pipelineEl.value = "";
+      }
+    }
+
+    function updateContractEndVisibilityByInterest() {
+      const interestType = String(document.getElementById("Interest_Type").value || "").trim();
+      const dealGridEl = document.getElementById("dealContractGrid");
+      const contractEndGroupEl = document.getElementById("contractEndGroup");
+      const contractEndInputEl = document.getElementById("Contract_End");
+      if (!dealGridEl || !contractEndGroupEl || !contractEndInputEl) return;
+
+      const isBuyOnly = interestType === "ซื้อ";
+      if (isBuyOnly) {
+        contractEndGroupEl.classList.add("hidden");
+        contractEndInputEl.value = "";
+        dealGridEl.className = "grid grid-cols-1 sm:grid-cols-2 gap-4";
+      } else {
+        contractEndGroupEl.classList.remove("hidden");
+        dealGridEl.className = "grid grid-cols-1 sm:grid-cols-3 gap-4";
+      }
+    }
+
+    function onInterestTypeChange(preferredRoomId = "", preferredPipeline = null) {
+      updatePipelineDropdownByInterest(preferredPipeline);
+      updateContractEndVisibilityByInterest();
+      updateFilteredRoomDropdown(preferredRoomId);
+    }
+
+    function populateCustomerDropdownOptions() {
+      const channelEl = document.getElementById("Contact_Channel");
+      const interestEl = document.getElementById("Interest_Type");
+      const pipelineEl = document.getElementById("Pipeline_Status");
+      const filterPipelineEl = document.getElementById("filterCustomerPipeline");
+
+      const prevChannel = channelEl.value;
+      const prevInterest = interestEl.value;
+      const prevPipeline = pipelineEl.value;
+      const prevFilterPipeline = filterPipelineEl.value;
+
+      const channels = customerOptions.contactChannels || [];
+      channelEl.innerHTML = `<option value="">-- เลือกช่องทาง --</option>` +
+        channels.map(v => `<option value="${v}">${v}</option>`).join("");
+      if (prevChannel) channelEl.value = prevChannel;
+
+      const interests = customerOptions.interestTypes || [];
+      interestEl.innerHTML = `<option value="">-- เลือกความต้องการ --</option>` +
+        interests.map(v => `<option value="${v}">${v}</option>`).join("");
+      if (prevInterest) interestEl.value = prevInterest;
+
+      updatePipelineDropdownByInterest(prevPipeline);
+      updateContractEndVisibilityByInterest();
+
+      const allPipelines = customerOptions.pipelineStatuses || [];
+      filterPipelineEl.innerHTML = `<option value="ALL">ทุกสถานะดีล</option>` +
+        allPipelines.map(v => `<option value="${v}">${v}</option>`).join("");
+      if (prevFilterPipeline) filterPipelineEl.value = prevFilterPipeline;
+    }
+
+    function updateFilteredRoomDropdown(preferredRoomId = "") {
+      const interestType = String(document.getElementById("Interest_Type").value || "").trim();
+      const roomSelect = document.getElementById("Room_ID");
+      const hintEl = document.getElementById("roomFilterHint");
+      const currentSelected = preferredRoomId || roomSelect.value;
+
+      const allRooms = buildRoomOptionListFromCurrentState();
+
+      let filteredRooms = allRooms.filter(r => {
+        if (!r.isAvailable) return false;
+        if (interestType === "เช่า") return r.canRent;
+        if (interestType === "ซื้อ") return r.canSale;
+        if (interestType === "ซื้อหรือเช่า") return r.canRent || r.canSale;
+        return true;
+      });
+
+      if (hintEl) {
+        if (interestType === "เช่า") {
+          hintEl.innerText = "(กรองเฉพาะห้องว่างที่ปล่อยเช่า / เช่าและขาย)";
+        } else if (interestType === "ซื้อ") {
+          hintEl.innerText = "(กรองเฉพาะห้องว่างที่ขาย / เช่าและขาย)";
+        } else if (interestType === "ซื้อหรือเช่า") {
+          hintEl.innerText = "(กรองเฉพาะห้องว่างที่เช่าหรือขาย)";
+        } else {
+          hintEl.innerText = "(กรองเฉพาะห้องสถานะ Available)";
+        }
+      }
+
+      if (currentSelected && !filteredRooms.some(r => String(r.id) === String(currentSelected))) {
+        const existingRoom = allRooms.find(r => String(r.id) === String(currentSelected));
+        if (existingRoom) {
+          filteredRooms = [existingRoom, ...filteredRooms];
+        } else {
+          filteredRooms = [{
+            id: currentSelected,
+            projectName: "",
+            status: "ไม่พบใน Stock",
+            listingType: "",
+            label: `${currentSelected} (ไม่พบใน Stock)`
+          }, ...filteredRooms];
+        }
+      }
+
+      roomSelect.innerHTML = `<option value="">-- ยังไม่ผูกห้อง / เลือกภายหลัง (${filteredRooms.length} ห้องที่ตรงเงื่อนไข) --</option>` +
+        filteredRooms.map(r => {
+          const priceNote = r.rentPrice || r.salePrice
+            ? ` | เช่า ${Number(r.rentPrice || 0).toLocaleString()} / ขาย ${Number(r.salePrice || 0).toLocaleString()}`
+            : "";
+          return `<option value="${r.id}">${r.label}${priceNote}</option>`;
+        }).join("");
+
+      if (currentSelected) {
+        roomSelect.value = currentSelected;
+      }
+      onCustomerRoomChange();
+    }
+
+    function onCustomerRoomChange() {
+      const roomId = document.getElementById("Room_ID").value;
+      const refInput = document.getElementById("Project_Ref_Preview");
+      if (!roomId) {
+        refInput.value = "";
+        return;
+      }
+      const allRooms = buildRoomOptionListFromCurrentState();
+      const found = allRooms.find(r => String(r.id) === String(roomId));
+      refInput.value = found ? (found.projectName || found.label) : "ไม่พบรหัสห้อง";
+    }
+
+    async function loadCustomersData() {
+      if (!ensureActiveSession()) return;
+      setDbConnectionStatus("connecting");
+      document.getElementById("customersList").innerHTML = `<div class="text-center py-6 text-slate-400">กำลังโหลดข้อมูลลูกค้า...</div>`;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "getCustomers",
+            adminUsername: sessionUsername,
+            adminPassword: sessionPassword
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+        const result = await res.json();
+
+        if (result.status === "success") {
+          setDbConnectionStatus("connected");
+          setLastSyncedTime(formatNowBangkok());
+          customersLoadedOnce = true;
+          allCustomers = result.customers || [];
+          customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
+          if (result.customerOptions) {
+            customerOptions = {
+              ...customerOptions,
+              ...result.customerOptions
+            };
+          }
+          populateCustomerDropdownOptions();
+          onInterestTypeChange();
+          updateCustomerStats();
+          renderCustomersList();
+        } else {
+          setDbConnectionStatus("connected");
+          onInterestTypeChange();
+          document.getElementById("customersList").innerHTML = `<div class="text-center py-6 text-red-500">โหลดข้อมูลลูกค้าไม่สำเร็จ: ${result.message || ""}</div>`;
+        }
+      } catch (err) {
+        setDbConnectionStatus("error");
+        onInterestTypeChange();
+        document.getElementById("customersList").innerHTML = `<div class="text-center py-6 text-red-500">เชื่อมต่อระบบไม่สำเร็จ</div>`;
+      }
+    }
+
+    function updateCustomerStats() {
+      const total = allCustomers.length;
+      const closedStatuses = ["ปิดเช่า", "ปิดซื้อ"];
+      const cancelStatuses = ["ยกเลิก"];
+
+      let activeCount = 0;
+      let closedCount = 0;
+      let expiring30Count = 0;
+      let urgent7Count = 0;
+      let expiredCount = 0;
+
+      allCustomers.forEach(c => {
+        const st = String(c.Pipeline_Status || "").trim();
+        if (closedStatuses.includes(st)) {
+          closedCount++;
+        } else if (!cancelStatuses.includes(st)) {
+          activeCount++;
+        }
+
+        const exp = getContractExpiryInfo(c);
+        if (exp) {
+          if (exp.level === "EXPIRED") {
+            expiredCount++;
+          } else if (exp.level === "URGENT") {
+            urgent7Count++;
+            expiring30Count++;
+          } else if (exp.level === "WARNING") {
+            expiring30Count++;
+          }
+        }
+      });
+
+      document.getElementById("statTotalCustomers").innerText = total;
+      document.getElementById("statActiveCustomers").innerText = activeCount;
+      document.getElementById("statClosedCustomers").innerText = closedCount;
+      document.getElementById("statExpiringContracts").innerText = expiring30Count;
+      const expSub = document.getElementById("statExpiringContractsSub");
+      if (expSub) {
+        expSub.innerText = `เร่งด่วน ≤7 วัน: ${urgent7Count} / หมดอายุแล้ว: ${expiredCount}`;
+      }
+    }
+
+    function showCustomerStatus(msg, isError = false, isSuccess = false) {
+      const box = document.getElementById("customerStatusBox");
+      box.classList.remove("hidden", "bg-blue-50", "text-blue-700", "bg-red-50", "text-red-700", "bg-green-50", "text-green-700");
+      if (isSuccess) {
+        box.classList.add("bg-green-50", "text-green-700");
+      } else if (isError) {
+        box.classList.add("bg-red-50", "text-red-700");
+      } else {
+        box.classList.add("bg-blue-50", "text-blue-700");
+      }
+      box.innerText = msg;
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function openCustomerDetailModal(customerId) {
+      const cust = allCustomers.find(c => String(c.Customer_ID) === String(customerId));
+      if (!cust) return alert("ไม่พบข้อมูลลูกค้ารายนี้");
+
+      const allRooms = buildRoomOptionListFromCurrentState();
+      const linkedRoom = cust.Room_ID
+        ? allRooms.find(r => String(r.id) === String(cust.Room_ID))
+        : null;
+
+      const projectName = linkedRoom && linkedRoom.projectName
+        ? linkedRoom.projectName
+        : (cust.Project_Ref || "-");
+
+      const createdAtText = formatAuditDateTime(cust.Created_At) || "-";
+      const createdByText = String(cust.Created_By || "").trim() || "-";
+      const updatedAtText = formatAuditDateTime(cust.Updated_At) || "-";
+      const updatedByText = String(cust.Updated_By || "").trim() || "-";
+      const expInfo = getContractExpiryInfo(cust);
+
+      document.getElementById("detailCustomerTitle").innerText =
+        `${cust.Customer_ID || "-"} — ${cust.Full_Name || "-"}`;
+      document.getElementById("detailCustomerSub").innerText =
+        `${cust.Interest_Type || "-"} | สถานะ: ${cust.Pipeline_Status || "สนใจ"}`;
+
+      const budgetDisplay = Number(cust.Budget_Max) > 0
+        ? `฿${Number(cust.Budget_Max).toLocaleString()}`
+        : "-";
+      const dealDisplay = Number(cust.Deal_Price) > 0
+        ? `฿${Number(cust.Deal_Price).toLocaleString()}`
+        : "-";
+
+      const contractAlertHtml = expInfo
+        ? `<div class="p-3.5 rounded-xl border text-xs font-medium ${
+            expInfo.level === "EXPIRED"
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : expInfo.level === "URGENT"
+                ? "bg-red-50 border-red-200 text-red-800"
+                : expInfo.level === "WARNING"
+                  ? "bg-amber-50 border-amber-200 text-amber-800"
+                  : "bg-slate-50 border-slate-200 text-slate-700"
+          }">
+            ${escapeHtml(expInfo.detailText)}
+          </div>`
+        : "";
+
+      const isBuyCase = String(cust.Interest_Type || "").trim() === "ซื้อ";
+      const contractEndFieldHtml = isBuyCase
+        ? ""
+        : `<div>
+            <div class="text-xs text-slate-400">วันสิ้นสุดสัญญา</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(formatDateDisplay(cust.Contract_End) || "-")}</div>
+          </div>`;
+
+      document.getElementById("customerDetailBody").innerHTML = `
+        ${contractAlertHtml}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <div class="text-xs text-slate-400">ช่องทางติดต่อ</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(cust.Contact_Channel || "-")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">ข้อมูลติดต่อ</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(cust.Contact_Info || "-")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">ห้องที่ผูกไว้ (Room_ID)</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(cust.Room_ID || "ยังไม่ผูกห้อง")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">ชื่อโครงการ</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(projectName)}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">งบประมาณสูงสุด</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(budgetDisplay)}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">ราคาปิดดีล</div>
+            <div class="font-medium text-emerald-700 mt-0.5">${escapeHtml(dealDisplay)}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">โซน / สถานีที่ต้องการ</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(cust.Preferred_Zone || "-")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">วันที่ต้องการเข้าอยู่</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(formatDateDisplay(cust.Move_In_Date) || "-")}</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">วันเริ่มสัญญา</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(formatDateDisplay(cust.Contract_Start) || "-")}</div>
+          </div>
+          ${contractEndFieldHtml}
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div class="text-xs text-slate-400 mb-1">หมายเหตุ</div>
+          <div class="text-slate-700 whitespace-pre-line">${escapeHtml(cust.Note || "-")}</div>
+        </div>
+
+        <div class="bg-slate-100/80 p-4 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
+          <div>🕒 <strong>${escapeHtml(getCustomerAuditText(cust))}</strong></div>
+          <div>บันทึกครั้งแรก: ${escapeHtml(createdAtText)} (โดย ${escapeHtml(createdByText)})</div>
+          <div>อัปเดตล่าสุด: ${escapeHtml(updatedAtText)} (โดย ${escapeHtml(updatedByText)})</div>
+        </div>
+      `;
+
+      const editBtn = document.getElementById("detailEditBtn");
+      editBtn.onclick = () => {
+        closeCustomerDetailModal();
+        startEditCustomer(cust.Customer_ID);
+      };
+
+      document.getElementById("customerDetailModal").classList.remove("hidden");
+    }
+
+    function closeCustomerDetailModal(event) {
+      if (event && event.target && event.target.id !== "customerDetailModal") {
+        return;
+      }
+      const modal = document.getElementById("customerDetailModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function startEditCustomer(customerId) {
+      const cust = allCustomers.find(c => String(c.Customer_ID) === String(customerId));
+      if (!cust) return alert("ไม่พบข้อมูลลูกค้ารายนี้");
+
+      isEditingCustomer = true;
+      document.getElementById("customerEditBanner").classList.remove("hidden");
+      document.getElementById("editingCustomerIdLabel").innerText = `${cust.Customer_ID} - ${cust.Full_Name || ""}`;
+      document.getElementById("submitCustomerBtn").innerText = "💾 บันทึกการแก้ไขข้อมูลลูกค้า";
+
+      document.getElementById("Customer_ID").value = cust.Customer_ID || "";
+      document.getElementById("Full_Name").value = cust.Full_Name || "";
+      document.getElementById("Contact_Channel").value = cust.Contact_Channel || "";
+      document.getElementById("Contact_Info").value = cust.Contact_Info || "";
+      document.getElementById("Interest_Type").value = cust.Interest_Type || "";
+
+      onInterestTypeChange(cust.Room_ID || "", cust.Pipeline_Status || "สนใจ");
+
+      document.getElementById("Budget_Max").value = cust.Budget_Max || "";
+      document.getElementById("Preferred_Zone").value = cust.Preferred_Zone || "";
+      document.getElementById("Move_In_Date").value = formatDateDisplay(cust.Move_In_Date) || "";
+      document.getElementById("Deal_Price").value = cust.Deal_Price || "";
+      document.getElementById("Contract_Start").value = formatDateDisplay(cust.Contract_Start) || "";
+      document.getElementById("Contract_End").value =
+        String(cust.Interest_Type || "").trim() === "ซื้อ"
+          ? ""
+          : (formatDateDisplay(cust.Contract_End) || "");
+      document.getElementById("Customer_Note").value = cust.Note || "";
+
+      document.getElementById("customerForm").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function cancelCustomerEditMode() {
+      isEditingCustomer = false;
+      document.getElementById("customerForm").reset();
+      document.getElementById("Customer_ID").value = "";
+      document.getElementById("Project_Ref_Preview").value = "";
+      document.getElementById("customerEditBanner").classList.add("hidden");
+      document.getElementById("submitCustomerBtn").innerText = "บันทึกข้อมูลลูกค้าใหม่";
+      onInterestTypeChange("", "สนใจ");
+    }
+
+    function validateCustomerFormInputs() {
+      const contactChannel = String(document.getElementById("Contact_Channel").value || "").trim();
+      const contactInfo = String(document.getElementById("Contact_Info").value || "").trim();
+      const pipelineStatus = String(document.getElementById("Pipeline_Status").value || "").trim();
+      const budgetMax = Number(document.getElementById("Budget_Max").value);
+
+      if (!contactChannel) {
+        showCustomerStatus("❌ กรุณาเลือกช่องทางติดต่อ", true, false);
+        document.getElementById("Contact_Channel").focus();
+        return false;
+      }
+
+      if (!contactInfo) {
+        showCustomerStatus("❌ กรุณากรอกข้อมูลติดต่อ", true, false);
+        document.getElementById("Contact_Info").focus();
+        return false;
+      }
+
+      if (!pipelineStatus) {
+        showCustomerStatus("❌ กรุณาเลือกสถานะการขาย (Pipeline)", true, false);
+        document.getElementById("Pipeline_Status").focus();
+        return false;
+      }
+
+      if (!Number.isFinite(budgetMax) || budgetMax <= 0) {
+        showCustomerStatus("❌ กรุณากรอกงบประมาณสูงสุดให้มากกว่า 0", true, false);
+        document.getElementById("Budget_Max").focus();
+        return false;
+      }
+
+      return true;
+    }
+
+    document.getElementById("customerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!ensureActiveSession()) return;
+      if (!validateCustomerFormInputs()) return;
+
+      const btn = document.getElementById("submitCustomerBtn");
+      btn.disabled = true;
+      btn.classList.add("opacity-50");
+      showCustomerStatus("⏳ กำลังบันทึกข้อมูลลูกค้า...", false, false);
+
+      try {
+        setDbConnectionStatus("connecting");
+        const interestTypeVal = document.getElementById("Interest_Type").value;
+        const contractEndVal = String(interestTypeVal || "").trim() === "ซื้อ"
+          ? ""
+          : document.getElementById("Contract_End").value;
+
+        const payload = {
+          action: isEditingCustomer ? "updateCustomer" : "addCustomer",
+          adminUsername: sessionUsername,
+          adminPassword: sessionPassword,
+          Customer_ID: isEditingCustomer ? document.getElementById("Customer_ID").value.trim() : "",
+          Full_Name: document.getElementById("Full_Name").value.trim(),
+          Contact_Channel: document.getElementById("Contact_Channel").value.trim(),
+          Contact_Info: document.getElementById("Contact_Info").value.trim(),
+          Interest_Type: interestTypeVal,
+          Pipeline_Status: document.getElementById("Pipeline_Status").value.trim(),
+          Room_ID: document.getElementById("Room_ID").value,
+          Budget_Max: Number(document.getElementById("Budget_Max").value) || 0,
+          Preferred_Zone: document.getElementById("Preferred_Zone").value.trim(),
+          Move_In_Date: document.getElementById("Move_In_Date").value,
+          Deal_Price: document.getElementById("Deal_Price").value || 0,
+          Contract_Start: document.getElementById("Contract_Start").value,
+          Contract_End: contractEndVal,
+          Note: document.getElementById("Customer_Note").value.trim()
+        };
+
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+        const result = await res.json();
+
+        if (result.status === "success") {
+          setDbConnectionStatus("connected");
+          setLastSyncedTime(formatNowBangkok());
+          touchAdminActivity(true);
+          showCustomerStatus(
+            isEditingCustomer
+              ? `✅ อัปเดตข้อมูลลูกค้า ${result.id} เรียบร้อยแล้ว`
+              : `✅ บันทึกข้อมูลลูกค้าใหม่สำเร็จ! รหัส ${result.id}`,
+            false,
+            true
+          );
+          cancelCustomerEditMode();
+          await loadCustomersData();
+        } else {
+          setDbConnectionStatus("connected");
+          showCustomerStatus("❌ บันทึกไม่สำเร็จ: " + result.message, true, false);
+        }
+      } catch (err) {
+        setDbConnectionStatus("error");
+        showCustomerStatus("❌ เกิดข้อผิดพลาด: " + err.message, true, false);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50");
+      }
+    });
+
+    function getPipelineBadge(status) {
+      const s = String(status || "").trim();
+      if (s === "ปิดเช่า" || s === "ปิดซื้อ") {
+        return `<span class="bg-emerald-100 text-emerald-800 text-[11px] px-2 py-0.5 rounded-full font-medium">${s}</span>`;
+      }
+      if (s === "วางจอง" || s === "นัดชมห้อง") {
+        return `<span class="bg-amber-100 text-amber-800 text-[11px] px-2 py-0.5 rounded-full font-medium">${s}</span>`;
+      }
+      if (s === "ยกเลิก") {
+        return `<span class="bg-rose-100 text-rose-800 text-[11px] px-2 py-0.5 rounded-full font-medium">${s}</span>`;
+      }
+      return `<span class="bg-blue-100 text-blue-800 text-[11px] px-2 py-0.5 rounded-full font-medium">${s || "สนใจ"}</span>`;
+    }
+
+    function onCustomerFilterChange() {
+      customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
+      renderCustomersList();
+    }
+
+    function resetCustomerFilters() {
+      const searchEl = document.getElementById("searchCustomerInput");
+      const interestEl = document.getElementById("filterCustomerInterest");
+      const pipelineEl = document.getElementById("filterCustomerPipeline");
+      const contractEl = document.getElementById("filterCustomerContract");
+
+      if (searchEl) searchEl.value = "";
+      if (interestEl) interestEl.value = "ALL";
+      if (pipelineEl) pipelineEl.value = "ALL";
+      if (contractEl) contractEl.value = "ALL";
+
+      customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
+      renderCustomersList();
+    }
+
+    function updateCustomerLoadMoreButton(totalCount, shownCount) {
+      const container = document.getElementById("customerLoadMoreContainer");
+      const btn = document.getElementById("customerLoadMoreBtn");
+      const statusText = document.getElementById("customerLoadMoreStatusText");
+      if (!container || !btn) return;
+
+      if (totalCount > shownCount) {
+        btn.innerText = "แสดงเพิ่มเติม";
+        if (statusText) {
+          statusText.innerText = `${shownCount} จาก ${totalCount} รายการ`;
+        }
+        container.classList.remove("hidden");
+      } else {
+        if (statusText) {
+          statusText.innerText = "";
+        }
+        container.classList.add("hidden");
+      }
+    }
+
+    function loadMoreCustomers() {
+      customerVisibleCount += CUSTOMER_LOAD_MORE_STEP;
+      renderCustomersList();
+    }
+
+    function renderCustomersList() {
+      const container = document.getElementById("customersList");
+      const q = (document.getElementById("searchCustomerInput").value || "").trim().toLowerCase();
+      const fInterest = document.getElementById("filterCustomerInterest").value;
+      const fPipeline = document.getElementById("filterCustomerPipeline").value;
+      const fContractEl = document.getElementById("filterCustomerContract");
+      const fContract = fContractEl ? fContractEl.value : "ALL";
+
+      const filtered = allCustomers.filter(c => {
+        if (fInterest !== "ALL" && String(c.Interest_Type || "").trim() !== fInterest) return false;
+        if (fPipeline !== "ALL" && String(c.Pipeline_Status || "").trim() !== fPipeline) return false;
+
+        if (fContract !== "ALL") {
+          const exp = getContractExpiryInfo(c);
+          if (!exp) return false;
+          if (fContract === "EXPIRING_30" && (exp.diffDays < 0 || exp.diffDays > CONTRACT_WARNING_DAYS)) return false;
+          if (fContract === "EXPIRING_7" && (exp.diffDays < 0 || exp.diffDays > CONTRACT_URGENT_DAYS)) return false;
+          if (fContract === "EXPIRED" && exp.diffDays >= 0) return false;
+        }
+
+        if (!q) return true;
+
+        const hay = [
+          c.Customer_ID,
+          c.Full_Name,
+          c.Contact_Info,
+          c.Contact_Channel,
+          c.Room_ID,
+          c.Preferred_Zone,
+          c.Note
+        ].map(v => String(v || "").toLowerCase()).join(" ");
+        return hay.includes(q);
+      });
+
+      document.getElementById("customerCountBadge").innerText = `${filtered.length} รายการ`;
+
+      if (filtered.length === 0) {
+        updateCustomerLoadMoreButton(0, 0);
+        container.innerHTML = `<div class="text-center py-8 text-slate-400">ไม่พบข้อมูลลูกค้าที่ตรงกับเงื่อนไข</div>`;
+        return;
+      }
+
+      const itemsToShow = filtered.slice(0, customerVisibleCount);
+      const allRooms = buildRoomOptionListFromCurrentState();
+
+      container.innerHTML = itemsToShow.map(c => {
+        const linkedRoom = c.Room_ID
+          ? allRooms.find(r => String(r.id) === String(c.Room_ID))
+          : null;
+        const roomLabel = c.Room_ID
+          ? `🏠 ${c.Room_ID}${linkedRoom && linkedRoom.projectName ? ` (${linkedRoom.projectName})` : ""}`
+          : "ยังไม่ผูกห้อง";
+
+        const budgetText = Number(c.Budget_Max) > 0
+          ? `งบสูงสุด ฿${Number(c.Budget_Max).toLocaleString()}`
+          : "";
+        const dealText = Number(c.Deal_Price) > 0
+          ? `ปิดดีล ฿${Number(c.Deal_Price).toLocaleString()}`
+          : "";
+        const startText = formatDateDisplay(c.Contract_Start) || "";
+        const endText = formatDateDisplay(c.Contract_End) || "";
+        const contractText = (startText && endText)
+          ? `สัญญา: ${startText} ถึง ${endText}`
+          : startText
+            ? `เริ่มสัญญา: ${startText}`
+            : endText
+              ? `สิ้นสุดสัญญา: ${endText}`
+              : "";
+        const expInfo = getContractExpiryInfo(c);
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border rounded-xl bg-slate-50">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-800">${escapeHtml(c.Customer_ID)}</span>
+                <span class="font-semibold text-slate-800">${escapeHtml(c.Full_Name || "-")}</span>
+                ${c.Interest_Type ? `<span class="bg-slate-200 text-slate-700 text-[11px] px-2 py-0.5 rounded-full font-medium">${escapeHtml(c.Interest_Type)}</span>` : ""}
+                ${getPipelineBadge(c.Pipeline_Status)}
+                ${expInfo ? expInfo.badgeHtml : ""}
+              </div>
+              <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                <span>${escapeHtml(c.Contact_Channel || "-")}: ${escapeHtml(c.Contact_Info || "-")}</span>
+                <span>${escapeHtml(roomLabel)}</span>
+                ${budgetText ? `<span>${escapeHtml(budgetText)}</span>` : ""}
+                ${dealText ? `<span class="text-emerald-700 font-medium">${escapeHtml(dealText)}</span>` : ""}
+                ${c.Preferred_Zone ? `<span>โซน: ${escapeHtml(c.Preferred_Zone)}</span>` : ""}
+              </div>
+              ${contractText || c.Note ? `
+                <div class="text-[11px] text-slate-400 mt-1">
+                  ${escapeHtml(contractText)}${contractText && c.Note ? " | " : ""}${escapeHtml(c.Note || "")}
+                </div>
+              ` : ""}
+              <div class="text-[11px] text-slate-400 mt-1">
+                🕒 ${escapeHtml(getCustomerAuditText(c))}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openCustomerDetailModal('${escapeHtml(c.Customer_ID)}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs px-3 py-1.5 rounded-lg font-medium">
+                🔍 รายละเอียด
+              </button>
+              <button type="button" onclick="startEditCustomer('${escapeHtml(c.Customer_ID)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">
+                ✏️ แก้ไข
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      updateCustomerLoadMoreButton(filtered.length, itemsToShow.length);
+    }
+
     document.getElementById("Listing_Type").value = DEFAULT_LISTING_TYPE;
     document.getElementById("Bathrooms").value = "";
     document.getElementById("Project_Type").value = "";
     document.getElementById("Pet_Friendly").value = "";
     document.getElementById("Direct_contact").value = DEFAULT_DIRECT_CONTACT;
     updatePriceRequirements();
+    populateCustomerDropdownOptions();
+    onInterestTypeChange();
     restoreAdminSession();
   </script>
 </body>
