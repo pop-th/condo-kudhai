@@ -107,8 +107,8 @@
     <!-- แถบเลือกเมนู + ข้อมูลอัปเดตล่าสุด -->
     <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
       <div class="flex flex-wrap gap-2">
-        <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">➕ เพิ่ม / แก้ไขห้อง</button>
-        <button type="button" id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">📋 รายการห้องทั้งหมด</button>
+        <button type="button" id="tabFormBtn" onclick="switchTab('form')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">➕ เพิ่ม / แก้ไขห้อง</button>
+        <button type="button" id="tabManageBtn" onclick="switchTab('manage')" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white">📋 รายการห้องทั้งหมด</button>
         <button type="button" id="tabCustomersBtn" onclick="switchTab('customers')" class="px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border">👥 จัดการลูกค้า</button>
       </div>
       <div id="lastSyncedText" class="text-xs text-slate-500">
@@ -559,7 +559,6 @@
     };
     let isEditingCustomer = false;
     let originalCustomerState = null;
-    let customersLoadedOnce = false;
 
     function formatNowBangkok() {
       const now = new Date();
@@ -775,7 +774,7 @@
 
       updatePriceRequirements();
       startIdleWatcher();
-      loadOptionsAndStock();
+      switchTab("manage");
     }
 
     function restoreAdminSession() {
@@ -1023,13 +1022,35 @@
       }
     });
 
+    function clearAllTransientAlertsAndModals() {
+      const statusBox = document.getElementById("statusBox");
+      if (statusBox) {
+        statusBox.classList.add("hidden");
+        statusBox.innerText = "";
+      }
+
+      const customerStatusBox = document.getElementById("customerStatusBox");
+      if (customerStatusBox) {
+        customerStatusBox.classList.add("hidden");
+        customerStatusBox.innerText = "";
+      }
+
+      const roomBindingWarning = document.getElementById("roomBindingWarning");
+      if (roomBindingWarning) {
+        roomBindingWarning.classList.add("hidden");
+        roomBindingWarning.innerHTML = "";
+      }
+
+      toggleChangePasswordPanel(false);
+      closeCustomerDetailModal();
+    }
+
     function logoutAdmin(dueToTimeout = false) {
       sessionUsername = "";
       sessionPassword = "";
       sessionDisplayName = "";
-      customersLoadedOnce = false;
       setLastSyncedTime("");
-      closeCustomerDetailModal();
+      clearAllTransientAlertsAndModals();
       clearAdminSession();
       if (idleCheckTimer) {
         clearInterval(idleCheckTimer);
@@ -1043,7 +1064,6 @@
       document.getElementById("logoutBtn").classList.add("hidden");
       document.getElementById("loggedAdminBadge").classList.add("hidden");
       setDbConnectionStatus("idle");
-      toggleChangePasswordPanel(false);
       document.getElementById("loginSection").classList.remove("hidden");
       cancelEditMode();
       cancelCustomerEditMode();
@@ -1060,7 +1080,16 @@
       }
     }
 
-    function switchTab(tab) {
+    function switchTab(tab, options = {}) {
+      const preserveFormState = Boolean(options.preserveFormState);
+
+      clearAllTransientAlertsAndModals();
+
+      if (!preserveFormState) {
+        cancelEditMode();
+        cancelCustomerEditMode();
+      }
+
       const formEl = document.getElementById("condoForm");
       const manageEl = document.getElementById("manageSection");
       const custEl = document.getElementById("customersSection");
@@ -1083,27 +1112,47 @@
       if (tab === "form") {
         formEl.classList.remove("hidden");
         tabFormBtn.className = activeClass;
+        if (!preserveFormState) {
+          loadOptionsAndStock();
+        }
       } else if (tab === "manage") {
         manageEl.classList.remove("hidden");
         tabManageBtn.className = activeClass;
+
+        const searchManageEl = document.getElementById("searchManageInput");
+        const filterManageEl = document.getElementById("filterManageStatus");
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
+        if (searchManageEl) searchManageEl.value = "";
+        if (filterManageEl) filterManageEl.value = "ALL";
+        if (clearSearchBtn) clearSearchBtn.classList.add("hidden");
+
         adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
-        renderStockList();
+        loadOptionsAndStock();
       } else if (tab === "customers") {
         custEl.classList.remove("hidden");
         tabCustomersBtn.className = activeClass;
+
+        const searchCustEl = document.getElementById("searchCustomerInput");
+        const interestCustEl = document.getElementById("filterCustomerInterest");
+        const pipelineCustEl = document.getElementById("filterCustomerPipeline");
+        const contractCustEl = document.getElementById("filterCustomerContract");
+        if (searchCustEl) searchCustEl.value = "";
+        if (interestCustEl) interestCustEl.value = "ALL";
+        if (pipelineCustEl) pipelineCustEl.value = "ALL";
+        if (contractCustEl) contractCustEl.value = "ALL";
+
+        customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
         populateCustomerDropdownOptions();
         onInterestTypeChange();
-        if (!customersLoadedOnce) {
+        loadOptionsAndStock({ silentListRender: true }).then(() => {
           loadCustomersData();
-        } else {
-          customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
-          renderCustomersList();
-        }
+        });
       }
     }
 
-    async function loadOptionsAndStock() {
+    async function loadOptionsAndStock(options = {}) {
       if (!ensureActiveSession()) return;
+      const silentListRender = Boolean(options.silentListRender);
       setDbConnectionStatus("connecting");
       try {
         const separator = API_URL.includes("?") ? "&" : "?";
@@ -1121,7 +1170,9 @@
         fillSelect("Room_Type", opts.roomTypes || []);
         fillSelect("Furnishing", opts.furnishings || []);
         onLineChange();
-        renderStockList();
+        if (!silentListRender) {
+          renderStockList();
+        }
         updateFilteredRoomDropdown();
         setDbConnectionStatus("connected");
         setLastSyncedTime(formatNowBangkok());
@@ -1188,7 +1239,7 @@
       document.getElementById("Description").value = room.Description || "";
       document.getElementById("Direct_contact").value = room.Direct_contact || room.Contact_Line || DEFAULT_DIRECT_CONTACT;
 
-      switchTab("form");
+      switchTab("form", { preserveFormState: true });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -2060,7 +2111,9 @@
               : `เปลี่ยนสถานะดีลเป็น "${targetNewPipeline}"`;
 
             const okRelease = confirm(
-              `คุณได้${reasonText}\nสถานะห้อง ${origRoomId} ใน Stock ปัจจุบันคือ "${currentStockSt}"\nต้องการคืนสถานะห้อง ${origRoomId} กลับเป็น "Available" ด้วยใช่หรือไม่?`
+              `คุณได้${reasonText}
+สถานะห้อง ${origRoomId} ใน Stock ปัจจุบันคือ "${currentStockSt}"
+ต้องการคืนสถานะห้อง ${origRoomId} กลับเป็น "Available" ด้วยใช่หรือไม่?`
             );
 
             if (okRelease) {
@@ -2096,7 +2149,7 @@
       }
 
       if (needStockReload) {
-        await loadOptionsAndStock();
+        await loadOptionsAndStock({ silentListRender: true });
       }
 
       return { hasError, notes };
@@ -2122,7 +2175,6 @@
         if (result.status === "success") {
           setDbConnectionStatus("connected");
           setLastSyncedTime(formatNowBangkok());
-          customersLoadedOnce = true;
           allCustomers = result.customers || [];
           customerVisibleCount = CUSTOMER_INITIAL_VISIBLE_COUNT;
           if (result.customerOptions) {
@@ -2347,6 +2399,8 @@
       const cust = allCustomers.find(c => String(c.Customer_ID) === String(customerId));
       if (!cust) return alert("ไม่พบข้อมูลลูกค้ารายนี้");
 
+      clearAllTransientAlertsAndModals();
+
       isEditingCustomer = true;
       originalCustomerState = {
         Customer_ID: String(cust.Customer_ID || "").trim(),
@@ -2442,7 +2496,8 @@
           .map(c => `${c.Customer_ID || "-"} ${c.Full_Name || "-"} [${c.Pipeline_Status || "สนใจ"}]`)
           .join(", ");
         const okDup = confirm(
-          `ห้อง ${roomId} มีลูกค้ารายอื่นผูกอยู่แล้ว (${otherSummary})\nยืนยันผูกห้องซ้ำกับลูกค้ารายนี้ต่อใช่หรือไม่?`
+          `ห้อง ${roomId} มีลูกค้ารายอื่นผูกอยู่แล้ว (${otherSummary})
+ยืนยันผูกห้องซ้ำกับลูกค้ารายนี้ต่อใช่หรือไม่?`
         );
         if (!okDup) {
           return false;
