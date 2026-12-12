@@ -131,13 +131,18 @@
     </div>
   </main>
 
-  <div id="detailModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-      <div class="sticky top-0 bg-white px-6 py-4 border-b flex justify-between items-center z-10">
+  <div id="detailModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto" onclick="closeModal(event)">
+    <div id="detailModalCard" class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+      <div class="bg-white px-6 py-4 border-b flex justify-between items-center z-10 shrink-0">
         <span id="modalId" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded"></span>
         <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
       </div>
-      <div id="modalContent" class="p-6"></div>
+      <div id="modalContent" class="p-6 overflow-y-auto flex-1"></div>
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs px-4 py-2 rounded-lg font-medium">
+          ปิดหน้าต่าง
+        </button>
+      </div>
     </div>
   </div>
 
@@ -534,7 +539,10 @@
       document.getElementById("detailModal").classList.remove("hidden");
     }
 
-    function closeModal() {
+    function closeModal(event) {
+      if (event && event.target && event.target.id !== "detailModal") {
+        return;
+      }
       document.getElementById("detailModal").classList.add("hidden");
     }
 
