@@ -186,7 +186,7 @@
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="col-span-2">
+        <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">รูปแบบห้อง <span class="text-rose-600 font-semibold">*</span></label>
           <select id="Room_Type" required class="w-full border rounded-lg px-3 py-2 text-sm"></select>
         </div>
@@ -197,6 +197,10 @@
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">ชั้น <span class="text-rose-600 font-semibold">*</span></label>
           <input type="text" id="Floor" required placeholder="14" class="w-full border rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">เลขห้อง (เลขผัง)</label>
+          <input type="text" id="Room_Number" placeholder="เช่น 234/222 (A315)" class="w-full border rounded-lg px-3 py-2 text-sm">
         </div>
       </div>
 
@@ -278,8 +282,8 @@
           <span id="manageCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div class="relative flex-1 sm:w-56">
-            <input type="search" id="searchManageInput" oninput="onManageFilterChange()" placeholder="ค้นหารหัสทรัพย์ หรือชื่อโครงการ..."
+          <div class="relative flex-1 sm:w-64">
+            <input type="search" id="searchManageInput" oninput="onManageFilterChange()" placeholder="ค้นหารหัสทรัพย์, โครงการ หรือเลขห้อง..."
               class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-1.5 text-xs bg-white focus:outline-none focus:border-blue-600">
             <button type="button" id="clearSearchBtn" onclick="clearManageSearch()" title="ล้างคำค้นหา"
               class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs leading-none">✕</button>
@@ -1150,7 +1154,10 @@
       originalRoom = room;
 
       document.getElementById("editBanner").classList.remove("hidden");
-      document.getElementById("editingIdLabel").innerText = `${room.ID} - ${room.Project_Name}`;
+      const roomNoLabel = String(room.Room_Number || "").trim();
+      document.getElementById("editingIdLabel").innerText = roomNoLabel
+        ? `${room.ID} - ${room.Project_Name} (ห้อง ${roomNoLabel})`
+        : `${room.ID} - ${room.Project_Name}`;
       document.getElementById("submitBtn").innerText = "💾 บันทึกการแก้ไขข้อมูล";
       document.getElementById("coverFile").required = false;
       document.getElementById("coverRequiredStar").innerText = "(ไม่เลือกใหม่จะใช้รูปเดิม)";
@@ -1172,6 +1179,7 @@
       document.getElementById("Room_Type").value = room.Room_Type || "";
       document.getElementById("Size_Sqm").value = room.Size_Sqm || "";
       document.getElementById("Floor").value = room.Floor || "";
+      document.getElementById("Room_Number").value = room.Room_Number || "";
       document.getElementById("Bathrooms").value = room.Bathrooms || "";
       document.getElementById("Project_Type").value = room.Project_Type || "";
       document.getElementById("Pet_Friendly").value = room.Pet_Friendly || "";
@@ -1189,6 +1197,7 @@
       originalRoom = null;
       document.getElementById("condoForm").reset();
       document.getElementById("ID").value = "";
+      document.getElementById("Room_Number").value = "";
       document.getElementById("Listing_Type").value = DEFAULT_LISTING_TYPE;
       document.getElementById("Bathrooms").value = "";
       document.getElementById("Project_Type").value = "";
@@ -1324,6 +1333,7 @@
           Bathrooms: document.getElementById("Bathrooms").value,
           Size_Sqm: document.getElementById("Size_Sqm").value,
           Floor: document.getElementById("Floor").value.trim(),
+          Room_Number: document.getElementById("Room_Number").value.trim(),
           Project_Type: document.getElementById("Project_Type").value,
           Pet_Friendly: document.getElementById("Pet_Friendly").value,
           Furnishing: document.getElementById("Furnishing").value,
@@ -1503,7 +1513,8 @@
 
         const idText = String(item.ID || "").toLowerCase();
         const projectText = String(item.Project_Name || "").toLowerCase();
-        return idText.includes(query) || projectText.includes(query);
+        const roomNoText = String(item.Room_Number || "").toLowerCase();
+        return idText.includes(query) || projectText.includes(query) || roomNoText.includes(query);
       });
 
       const badge = document.getElementById("manageCountBadge");
@@ -1522,6 +1533,17 @@
 
       container.innerHTML = itemsToShow.map(item => {
         const itemStatus = String(item.Status || "Available").trim();
+        const roomNo = String(item.Room_Number || "").trim();
+        const floorText = String(item.Floor || "").trim();
+        const unitMetaParts = [
+          item.Room_Type,
+          `${item.Size_Sqm} ตร.ม.`,
+          floorText ? `ชั้น ${floorText}` : "",
+          roomNo ? `ห้อง ${roomNo}` : "",
+          `เช่า ฿${Number(item.Rent_Price || 0).toLocaleString()}`,
+          `ขาย ฿${Number(item.Sale_Price || 0).toLocaleString()}`
+        ].filter(Boolean);
+
         const optionsHtml = statuses.map(st =>
           `<option value="${st}" ${itemStatus === st ? "selected" : ""}>${st}</option>`
         ).join("");
@@ -1530,24 +1552,25 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border rounded-xl bg-slate-50">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-bold text-slate-800">${item.ID}</span>
-                <span class="font-medium">${item.Project_Name}</span>
+                <span class="font-bold text-slate-800">${escapeHtml(item.ID)}</span>
+                <span class="font-medium">${escapeHtml(item.Project_Name)}</span>
+                ${roomNo ? `<span class="bg-slate-200/80 text-slate-700 text-[11px] px-2 py-0.5 rounded-full font-medium">ห้อง ${escapeHtml(roomNo)}</span>` : ""}
                 ${getListingTypeBadge(item.Listing_Type)}
                 ${getStatusBadge(itemStatus)}
               </div>
               <div class="text-xs text-slate-500 mt-1">
-                ${item.Room_Type} | ${item.Size_Sqm} ตร.ม. | เช่า ฿${Number(item.Rent_Price || 0).toLocaleString()} | ขาย ฿${Number(item.Sale_Price || 0).toLocaleString()}
+                ${escapeHtml(unitMetaParts.join(" | "))}
               </div>
               <div class="text-[11px] text-slate-400 mt-1">
-                🕒 ${getRoomLastUpdatedText(item)}
+                🕒 ${escapeHtml(getRoomLastUpdatedText(item))}
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="startEditRoom('${item.ID}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">✏️ แก้ไข</button>
-              <select id="status-${item.ID}" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <button type="button" onclick="startEditRoom('${escapeHtml(item.ID)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">✏️ แก้ไข</button>
+              <select id="status-${escapeHtml(item.ID)}" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
                 ${optionsHtml}
               </select>
-              <button type="button" onclick="updateRoomStatus('${item.ID}')" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3 py-1.5 rounded-lg">เปลี่ยนสถานะ</button>
+              <button type="button" onclick="updateRoomStatus('${escapeHtml(item.ID)}')" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3 py-1.5 rounded-lg">เปลี่ยนสถานะ</button>
             </div>
           </div>
         `;
@@ -1614,6 +1637,7 @@
       if (!roomId) return null;
 
       const proj = String(raw.projectName || raw.Project_Name || "").trim();
+      const roomNo = String(raw.roomNumber || raw.Room_Number || "").trim();
       const st = String(raw.status || raw.Status || "").trim();
       const listingType = String(raw.listingType || raw.Listing_Type || "").trim();
       const rentPrice = Number(raw.rentPrice !== undefined ? raw.rentPrice : raw.Rent_Price) || 0;
@@ -1630,10 +1654,15 @@
         (!listingType && salePrice > 0);
 
       const isAvailable = st.toLowerCase() === "available" || st === "ว่าง";
+      const displayProjWithRoom = proj
+        ? (roomNo ? `${proj} (ห้อง ${roomNo})` : proj)
+        : (roomNo ? `ห้อง ${roomNo}` : "");
 
       return {
         id: roomId,
         projectName: proj,
+        roomNumber: roomNo,
+        displayProjectWithRoom: displayProjWithRoom,
         status: st,
         listingType: listingType,
         rentPrice: rentPrice,
@@ -1641,7 +1670,7 @@
         isAvailable: isAvailable,
         canRent: canRent,
         canSale: canSale,
-        label: proj ? `${roomId} - ${proj} [${listingType || "-"} | ${st || "-"}]` : roomId
+        label: displayProjWithRoom ? `${roomId} - ${displayProjWithRoom} [${listingType || "-"} | ${st || "-"}]` : roomId
       };
     }
 
@@ -1932,6 +1961,8 @@
           filteredRooms = [{
             id: currentSelected,
             projectName: "",
+            roomNumber: "",
+            displayProjectWithRoom: "",
             status: "ไม่พบใน Stock",
             listingType: "",
             rentPrice: 0,
@@ -1972,7 +2003,9 @@
       }
       const allRooms = buildRoomOptionListFromCurrentState();
       const found = allRooms.find(r => String(r.id) === String(roomId));
-      refInput.value = found ? (found.projectName || found.label) : "ไม่พบรหัสห้อง";
+      refInput.value = found
+        ? (found.displayProjectWithRoom || found.projectName || found.label)
+        : "ไม่พบรหัสห้อง";
       checkDuplicateRoomBinding();
     }
 
@@ -2195,8 +2228,8 @@
         ? allRooms.find(r => String(r.id) === String(cust.Room_ID))
         : null;
 
-      const projectName = linkedRoom && linkedRoom.projectName
-        ? linkedRoom.projectName
+      const projectName = linkedRoom && (linkedRoom.displayProjectWithRoom || linkedRoom.projectName)
+        ? (linkedRoom.displayProjectWithRoom || linkedRoom.projectName)
         : (cust.Project_Ref || "-");
 
       const createdAtText = formatAuditDateTime(cust.Created_At) || "-";
@@ -2255,7 +2288,7 @@
             <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(cust.Room_ID || "ยังไม่ผูกห้อง")}</div>
           </div>
           <div>
-            <div class="text-xs text-slate-400">ชื่อโครงการ</div>
+            <div class="text-xs text-slate-400">ชื่อโครงการ / เลขห้อง</div>
             <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(projectName)}</div>
           </div>
           <div>
@@ -2615,8 +2648,11 @@
         const linkedRoom = c.Room_ID
           ? allRooms.find(r => String(r.id) === String(c.Room_ID))
           : null;
+        const linkedLabel = linkedRoom
+          ? (linkedRoom.displayProjectWithRoom || linkedRoom.projectName)
+          : (c.Project_Ref || "");
         const roomLabel = c.Room_ID
-          ? `🏠 ${c.Room_ID}${linkedRoom && linkedRoom.projectName ? ` (${linkedRoom.projectName})` : ""}`
+          ? `🏠 ${c.Room_ID}${linkedLabel ? ` (${linkedLabel})` : ""}`
           : "ยังไม่ผูกห้อง";
 
         const budgetText = Number(c.Budget_Max) > 0
