@@ -272,12 +272,12 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div class="relative flex-1 sm:w-56">
-            <input type="search" id="searchManageInput" oninput="renderStockList()" placeholder="ค้นหารหัสทรัพย์ หรือชื่อโครงการ..."
+            <input type="search" id="searchManageInput" oninput="onManageFilterChange()" placeholder="ค้นหารหัสทรัพย์ หรือชื่อโครงการ..."
               class="w-full border border-slate-300 rounded-lg pl-3 pr-7 py-1.5 text-xs bg-white focus:outline-none focus:border-blue-600">
             <button type="button" id="clearSearchBtn" onclick="clearManageSearch()" title="ล้างคำค้นหา"
               class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs leading-none">✕</button>
           </div>
-          <select id="filterManageStatus" onchange="renderStockList()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+          <select id="filterManageStatus" onchange="onManageFilterChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
             <option value="ALL" selected>แสดงทุกสถานะ (ทั้งหมด)</option>
             <option value="Available">Available (ว่าง)</option>
             <option value="Booked">Booked (ติดจอง)</option>
@@ -288,6 +288,13 @@
         </div>
       </div>
       <div id="stockList" class="space-y-3 text-sm text-slate-600">กำลังโหลด...</div>
+      <div id="adminLoadMoreContainer" class="hidden mt-6 flex flex-col items-center gap-1.5">
+        <button type="button" id="adminLoadMoreBtn" onclick="loadMoreAdminStock()"
+          class="px-5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl shadow-sm text-xs font-medium transition">
+          แสดงเพิ่มเติม
+        </button>
+        <span id="adminLoadMoreStatusText" class="text-xs text-slate-400"></span>
+      </div>
     </div>
 
   </main>
@@ -301,6 +308,8 @@
     const CLOUDINARY_UPLOAD_PRESET = "condo_kudhai";
     const DEFAULT_DIRECT_CONTACT = "https://m.me/condokudhai";
     const DEFAULT_LISTING_TYPE = "";
+    const ADMIN_INITIAL_VISIBLE_COUNT = 20;
+    const ADMIN_LOAD_MORE_STEP = 20;
 
     const SESSION_STORAGE_KEY = "condokudhai_admin_session_v1";
     const IDLE_TIMEOUT_HOURS = 1; // ตัดออกจากระบบอัตโนมัติเมื่อไม่ได้ใช้งานเกินกี่ชั่วโมง
@@ -314,6 +323,7 @@
 
     let transitMap = {};
     let currentStock = [];
+    let adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
     let isEditing = false;
     let originalRoom = null;
 
@@ -708,6 +718,7 @@
         document.getElementById("manageSection").classList.remove("hidden");
         document.getElementById("tabManageBtn").className = "px-4 py-2 text-sm font-medium rounded-lg bg-slate-900 text-white";
         document.getElementById("tabFormBtn").className = "px-4 py-2 text-sm font-medium rounded-lg bg-white text-slate-600 border";
+        adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
         renderStockList();
       }
     }
@@ -721,6 +732,7 @@
         if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
         const data = await res.json();
         currentStock = data.condos || [];
+        adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
         const opts = data.options || {};
         transitMap = opts.transitMap || {};
 
@@ -1004,13 +1016,27 @@
 
     function formatAuditDateTime(rawValue) {
       if (!rawValue) return "";
+      if (rawValue instanceof Date) {
+        if (isNaN(rawValue.getTime())) return "";
+        const pad = n => String(n).padStart(2, "0");
+        return `${rawValue.getFullYear()}-${pad(rawValue.getMonth() + 1)}-${pad(rawValue.getDate())} ${pad(rawValue.getHours())}:${pad(rawValue.getMinutes())}:${pad(rawValue.getSeconds())}`;
+      }
+
       const str = String(rawValue).trim();
       if (!str) return "";
+
+      // คงรูปแบบ "YYYY-MM-DD HH:mm:ss" ตามที่เก็บในชีตโดยไม่ให้บวก/ลบ timezone เพิ่ม
+      const plainMatch = str.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})/);
+      if (plainMatch) {
+        return `${plainMatch[1]} ${plainMatch[2]}`;
+      }
+
       const parsed = new Date(str);
-      if (!isNaN(parsed.getTime()) && str.includes("T")) {
+      if (!isNaN(parsed.getTime())) {
         const pad = n => String(n).padStart(2, "0");
         return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}:${pad(parsed.getSeconds())}`;
       }
+
       return str;
     }
 
@@ -1030,12 +1056,43 @@
       return "อัปเดตล่าสุด: -";
     }
 
+    function onManageFilterChange() {
+      adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
+      renderStockList();
+    }
+
     function clearManageSearch() {
       const searchEl = document.getElementById("searchManageInput");
       if (!searchEl) return;
       searchEl.value = "";
+      adminVisibleCount = ADMIN_INITIAL_VISIBLE_COUNT;
       renderStockList();
       searchEl.focus();
+    }
+
+    function updateAdminLoadMoreButton(totalCount, shownCount) {
+      const container = document.getElementById("adminLoadMoreContainer");
+      const btn = document.getElementById("adminLoadMoreBtn");
+      const statusText = document.getElementById("adminLoadMoreStatusText");
+      if (!container || !btn) return;
+
+      if (totalCount > shownCount) {
+        btn.innerText = "แสดงเพิ่มเติม";
+        if (statusText) {
+          statusText.innerText = `${shownCount} จาก ${totalCount} รายการ`;
+        }
+        container.classList.remove("hidden");
+      } else {
+        if (statusText) {
+          statusText.innerText = "";
+        }
+        container.classList.add("hidden");
+      }
+    }
+
+    function loadMoreAdminStock() {
+      adminVisibleCount += ADMIN_LOAD_MORE_STEP;
+      renderStockList();
     }
 
     function renderStockList() {
@@ -1063,16 +1120,19 @@
 
       const badge = document.getElementById("manageCountBadge");
       if (badge) {
-        badge.innerText = `${filtered.length} / ${currentStock.length} รายการ`;
+        badge.innerText = `${filtered.length} รายการ`;
       }
 
       if (filtered.length === 0) {
+        updateAdminLoadMoreButton(0, 0);
         container.innerHTML = `<div class="text-center py-8 text-slate-400">ไม่พบรายการห้องที่ตรงกับเงื่อนไข</div>`;
         return;
       }
 
+      const itemsToShow = filtered.slice(0, adminVisibleCount);
       const statuses = ["Available", "Booked", "Rented", "Sold"];
-      container.innerHTML = filtered.map(item => {
+
+      container.innerHTML = itemsToShow.map(item => {
         const itemStatus = item.Status || "Available";
         const optionsHtml = statuses.map(st =>
           `<option value="${st}" ${itemStatus === st ? "selected" : ""}>${st}</option>`
@@ -1104,6 +1164,8 @@
           </div>
         `;
       }).join("");
+
+      updateAdminLoadMoreButton(filtered.length, itemsToShow.length);
     }
 
     async function updateRoomStatus(id) {
