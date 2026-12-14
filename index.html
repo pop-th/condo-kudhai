@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>คอนโดคัดให้ - ค้นหาห้องว่าง</title>
+  <title>คอนโดคัดให้ - หาห้องว่างทั้งหมด (เช่า & ซื้อ)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -13,12 +13,24 @@
 <body class="text-slate-800">
 
   <header class="bg-white shadow-sm sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-      <div class="flex items-center gap-2">
-        <span class="bg-blue-600 text-white font-bold px-3 py-1 rounded-lg text-lg">CONDO</span>
-        <span class="font-semibold text-xl text-slate-800">KUDHAI</span>
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3 sm:gap-5">
+        <a href="index.html" class="flex items-center gap-2 shrink-0">
+          <span class="bg-blue-600 text-white font-bold px-3 py-1 rounded-lg text-lg">CONDO</span>
+          <span class="font-semibold text-xl text-slate-800">KUDHAI</span>
+        </a>
+        <nav class="flex items-center gap-1.5 sm:gap-2">
+          <a href="index.html"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+            หาห้องว่างทั้งหมด (เช่า &amp; ซื้อ)
+          </a>
+          <a href="rentals.html"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent whitespace-nowrap transition">
+            รวมห้องเช่าทั้งหมด
+          </a>
+        </nav>
       </div>
-      <div id="realtimeStatusWrapper" class="flex items-center gap-2 text-sm text-slate-500" title="กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล">
+      <div id="realtimeStatusWrapper" class="flex items-center gap-2 text-xs sm:text-sm text-slate-500" title="กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล">
         <span class="relative flex h-2.5 w-2.5">
           <span id="realtimeDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
           <span id="realtimeDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
@@ -147,9 +159,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // *** ตั้งค่า 2 บรรทัดนี้ให้ตรงกับของคุณ ***
-    // ==========================================
     const API_URL = "https://script.google.com/macros/s/AKfycbyyitmRGk04S1IyiAjr93nH1hVE1o2b-wQ-ydCTSVf94hkBdQzZolvz-77yXH8JKwzO/exec";
     const DEFAULT_MESSENGER_URL = "https://m.me/condokudhai";
     const INITIAL_VISIBLE_COUNT = 12;
@@ -202,7 +211,6 @@
       const str = String(rawValue).trim();
       if (!str) return 0;
 
-      // รองรับรูปแบบ "YYYY-MM-DD HH:mm:ss" โดยไม่ให้เพี้ยน timezone
       const match = str.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2}):(\d{2})/);
       if (match) {
         const dt = new Date(
