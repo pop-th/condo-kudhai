@@ -279,8 +279,32 @@
     </form>
 
     <!-- แท็บรายการห้องทั้งหมด -->
-    <div id="manageSection" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+    <div id="manageSection" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">🏠 ห้องทั้งหมด</div>
+          <div id="statTotalRooms" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+          <div id="statTotalRoomsSub" class="text-[11px] text-slate-400 mt-0.5">เช่า 0 | ขาย 0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+          <div class="text-xs text-slate-500">🟢 ห้องว่าง (Available)</div>
+          <div id="statAvailableRooms" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+          <div id="statAvailableRoomsSub" class="text-[11px] text-slate-400 mt-0.5">เช่า 0 | ขาย 0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <div class="text-xs text-slate-500">🟡 ติดจอง (Booked)</div>
+          <div id="statBookedRooms" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+          <div id="statBookedRoomsSub" class="text-[11px] text-slate-400 mt-0.5">เช่า 0 | ขาย 0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-blue-200 shadow-sm">
+          <div class="text-xs text-slate-500">🔵 ปิดดีลแล้ว (Rented / Sold)</div>
+          <div id="statClosedRooms" class="text-2xl font-bold text-blue-600 mt-1">0</div>
+          <div id="statClosedRoomsSub" class="text-[11px] text-slate-400 mt-0.5">เช่า 0 | ขาย 0</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
         <div class="flex items-center gap-2">
           <h2 class="font-semibold text-base">รายการห้องในระบบ</h2>
           <span id="manageCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
@@ -308,7 +332,8 @@
           class="px-5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl shadow-sm text-xs font-medium transition">
           แสดงเพิ่มเติม
         </button>
-        <span id="adminLoadMoreStatusText" class="text-xs text-slate-400"></span>
+          <span id="adminLoadMoreStatusText" class="text-xs text-slate-400"></span>
+        </div>
       </div>
     </div>
 
@@ -492,7 +517,7 @@
           <div id="statClosedCustomers" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
-          <div class="text-xs text-slate-500">สัญญาใกล้หมด (≤ 30 วัน)</div>
+          <div class="text-xs text-slate-500">สัญญาเช่าใกล้หมด (≤ 30 วัน)</div>
           <div id="statExpiringContracts" class="text-2xl font-bold text-amber-600 mt-1">0</div>
           <div id="statExpiringContractsSub" class="text-[11px] text-slate-400 mt-0.5">เร่งด่วน ≤7 วัน: 0 / หมดอายุแล้ว: 0</div>
         </div>
@@ -543,21 +568,26 @@
 
     <!-- แท็บติดตามลูกค้า (Lead Follow-up) -->
     <div id="followUpSection" class="hidden space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm">
-          <div class="text-xs text-slate-500">เลยกำหนดติดตาม</div>
+          <div class="text-xs text-slate-500">🚨 เลยกำหนด</div>
           <div id="followUpOverdueCount" class="text-2xl font-bold text-rose-600 mt-1">0</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">ลีดที่ถึงกำหนดนัดติดตามแล้วแต่ยังไม่ตาม</div>
+          <div id="followUpOverdueSub" class="text-[11px] text-slate-400 mt-0.5">นัดชม 0 | ติดตาม 0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
-          <div class="text-xs text-slate-500">ต้องติดตามวันนี้</div>
+          <div class="text-xs text-slate-500">🔥 วันนี้</div>
           <div id="followUpTodayCount" class="text-2xl font-bold text-amber-600 mt-1">0</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">ลีดที่มีนัดติดตามภายในวันนี้</div>
+          <div id="followUpTodaySub" class="text-[11px] text-slate-400 mt-0.5">นัดชม 0 | ติดตาม 0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-sky-200 shadow-sm">
-          <div class="text-xs text-slate-500">นัดหมายที่กำลังจะถึง / นัดเข้าชม</div>
+          <div class="text-xs text-slate-500">📅 นัดล่วงหน้า</div>
           <div id="followUpUpcomingCount" class="text-2xl font-bold text-sky-700 mt-1">0</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">ลีดสถานะสนใจหรือนัดชมห้องที่รอติดตาม</div>
+          <div id="followUpUpcomingSub" class="text-[11px] text-slate-400 mt-0.5">นัดชม 0 | ติดตาม 0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs text-slate-500">⏳ ยังไม่ระบุวัน</div>
+          <div id="followUpUnscheduledCount" class="text-2xl font-bold text-slate-700 mt-1">0</div>
+          <div id="followUpUnscheduledSub" class="text-[11px] text-slate-400 mt-0.5">นัดชม 0 | ติดตาม 0</div>
         </div>
       </div>
 
@@ -572,11 +602,27 @@
             <input type="search" id="searchFollowUpInput" oninput="renderFollowUpQueue()" placeholder="ค้นหาชื่อ / CU-XXXX / โครงการ..."
               class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-blue-600">
             <select id="filterFollowUpUrgency" onchange="renderFollowUpQueue()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
-              <option value="ALL">ทุกความเร่งด่วน</option>
-              <option value="OVERDUE">🚨 เลยกำหนดติดตาม</option>
-              <option value="TODAY">⏰ ติดตามวันนี้</option>
-              <option value="UPCOMING">📅 นัดหมายล่วงหน้า</option>
-              <option value="UNSCHEDULED">⏳ ยังไม่ระบุวัน</option>
+              <option value="ALL">ทุกความเร่งด่วน / ทุกประเภท</option>
+              <optgroup label="แยกตามช่วงเวลา">
+                <option value="OVERDUE">🚨 เลยกำหนด (ทั้งหมด)</option>
+                <option value="TODAY">🔥 วันนี้ (ทั้งหมด)</option>
+                <option value="UPCOMING">📅 นัดล่วงหน้า (ทั้งหมด)</option>
+                <option value="UNSCHEDULED">⏳ ยังไม่ระบุวัน (ทั้งหมด)</option>
+              </optgroup>
+              <optgroup label="แยกเฉพาะฝั่งนัดเข้าชม">
+                <option value="VIEWING_ALL">🗓️ นัดเข้าชม (ทั้งหมด)</option>
+                <option value="VIEWING_OVERDUE">🚨 เลยกำหนดเข้าชม</option>
+                <option value="VIEWING_TODAY">🔥 เข้าชมวันนี้</option>
+                <option value="VIEWING_UPCOMING">📅 นัดเข้าชมล่วงหน้า</option>
+                <option value="VIEWING_UNSCHEDULED">⏳ นัดชมห้อง (ยังไม่ระบุวันชม)</option>
+              </optgroup>
+              <optgroup label="แยกเฉพาะฝั่งติดตาม">
+                <option value="FOLLOWUP_ALL">📌 ติดตามลูกค้า (ทั้งหมด)</option>
+                <option value="FOLLOWUP_OVERDUE">🚨 เลยกำหนดติดตาม</option>
+                <option value="FOLLOWUP_TODAY">🔥 ติดตามวันนี้</option>
+                <option value="FOLLOWUP_UPCOMING">📅 นัดติดตามล่วงหน้า</option>
+                <option value="FOLLOWUP_UNSCHEDULED">⏳ ยังไม่ระบุวันติดตาม</option>
+              </optgroup>
             </select>
             <select id="filterFollowUpChannel" onchange="renderFollowUpQueue()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
               <option value="ALL">ทุกช่องทางติดตาม</option>
@@ -1000,74 +1046,160 @@
       }
     }
 
+    function formatContactInfoDisplay(rawVal, contactChannel = "") {
+      const str = String(rawVal ?? "").trim();
+      if (!str) return "";
+
+      const channel = String(contactChannel || "").trim();
+      const digitsOnly = str.replace(/\D/g, "");
+      const hasAlphaOrAt = /[a-zA-Z@]/.test(str);
+
+      // กู้คืนเลข 0 นำหน้ากรณี Google Sheets เก็บเบอร์โทรเป็นตัวเลข (เช่น 812345678 หรือ 21234567)
+      if (!hasAlphaOrAt && !str.startsWith("0") && !str.startsWith("+")) {
+        if ((digitsOnly.length === 9 && /^[689]\d{8}$/.test(digitsOnly)) ||
+            (digitsOnly.length === 8 && /^[23457]\d{7}$/.test(digitsOnly))) {
+          return "0" + str;
+        }
+        if (channel === "โทร" && (digitsOnly.length === 8 || digitsOnly.length === 9)) {
+          return "0" + str;
+        }
+      }
+      return str;
+    }
+
+    function classifyScheduleDateBucket(dateStr, todayUtc) {
+      if (!dateStr) {
+        return { bucket: "UNSCHEDULED", diffDays: null };
+      }
+      const dtUtc = parseDateOnlyUtc(dateStr);
+      if (!dtUtc) {
+        return { bucket: "UNSCHEDULED", diffDays: null };
+      }
+      const diffDays = Math.round((dtUtc.getTime() - todayUtc.getTime()) / (24 * 60 * 60 * 1000));
+      if (diffDays < 0) return { bucket: "OVERDUE", diffDays };
+      if (diffDays === 0) return { bucket: "TODAY", diffDays };
+      return { bucket: "UPCOMING", diffDays };
+    }
+
     function getFollowUpUrgencyInfo(customer) {
       const pipeline = String(customer.Pipeline_Status || "").trim();
       if (!isLeadFollowUpStatus(pipeline)) return null;
 
+      const isViewingLead = pipeline === "นัดชมห้อง";
       const followUpDateStr = formatDateDisplay(customer.Follow_Up_Date);
       const followUpTimeStr = formatTimeDisplay(customer.Follow_Up_Time);
       const followUpChannel = String(customer.Follow_Up_Channel || "").trim();
       const viewingDateStr = formatDateDisplay(customer.Viewing_Date);
       const viewingTimeStr = formatTimeDisplay(customer.Viewing_Time);
 
-      const followUpUtc = followUpDateStr ? parseDateOnlyUtc(followUpDateStr) : null;
       const todayUtc = getTodayBangkokDateOnly();
+      const fuState = classifyScheduleDateBucket(followUpDateStr, todayUtc);
+      const vwState = isViewingLead
+        ? classifyScheduleDateBucket(viewingDateStr, todayUtc)
+        : { bucket: null, diffDays: null };
 
-      let category = "UPCOMING";
-      let priorityScore = 30;
-      let diffDays = null;
-
-      if (followUpUtc) {
-        diffDays = Math.round((followUpUtc.getTime() - todayUtc.getTime()) / (24 * 60 * 60 * 1000));
-        if (diffDays < 0) {
-          category = "OVERDUE";
-          priorityScore = 1000 + Math.min(Math.abs(diffDays), 365);
-        } else if (diffDays === 0) {
-          category = "TODAY";
-          priorityScore = 500;
-        } else {
-          category = "UPCOMING";
-          priorityScore = Math.max(10, 200 - Math.min(diffDays, 180));
-        }
+      // ฝั่งติดตามลูกค้า (Follow-up)
+      let followUpBadgeHtml = "";
+      if (fuState.bucket === "OVERDUE") {
+        const overdueDays = Math.abs(fuState.diffDays || 1);
+        followUpBadgeHtml = `<span class="bg-rose-100 text-rose-800 border border-rose-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🚨 เลยกำหนดติดตาม ${overdueDays} วัน</span>`;
+      } else if (fuState.bucket === "TODAY") {
+        followUpBadgeHtml = `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🔥 ติดตามวันนี้</span>`;
+      } else if (fuState.bucket === "UPCOMING") {
+        followUpBadgeHtml = `<span class="bg-sky-100 text-sky-800 border border-sky-200 text-[11px] px-2 py-0.5 rounded-full font-medium">📅 นัดติดตาม ${escapeHtml(followUpDateStr)}</span>`;
       } else {
-        category = "UNSCHEDULED";
+        followUpBadgeHtml = `<span class="bg-slate-100 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-medium">⏳ รอกำหนดวันตาม</span>`;
+      }
+
+      // ฝั่งนัดเข้าชม (Viewing) — เฉพาะสถานะ "นัดชมห้อง"
+      let viewingBadgeHtml = "";
+      if (isViewingLead) {
+        if (vwState.bucket === "OVERDUE") {
+          const overdueDays = Math.abs(vwState.diffDays || 1);
+          viewingBadgeHtml = `<span class="bg-rose-100 text-rose-800 border border-rose-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🚨 เลยกำหนดเข้าชม ${overdueDays} วัน</span>`;
+        } else if (vwState.bucket === "TODAY") {
+          viewingBadgeHtml = `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🔥 เข้าชมวันนี้</span>`;
+        } else if (vwState.bucket === "UPCOMING") {
+          viewingBadgeHtml = `<span class="bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🗓️ นัดเข้าชม ${escapeHtml(viewingDateStr)}</span>`;
+        } else {
+          viewingBadgeHtml = `<span class="bg-slate-100 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-medium">⏳ รอกำหนดวันชม</span>`;
+        }
+      }
+
+      // จัดหมวดรวมของเคสตามระดับความเร่งด่วนสูงสุดระหว่างฝั่งนัดเข้าชมกับฝั่งติดตาม
+      const rankOrder = { OVERDUE: 4, TODAY: 3, UPCOMING: 2, UNSCHEDULED: 1 };
+      const fuRank = rankOrder[fuState.bucket] || 1;
+      const vwRank = isViewingLead ? (rankOrder[vwState.bucket] || 1) : 0;
+      const category = vwRank > fuRank ? vwState.bucket : fuState.bucket;
+
+      // คำนวณคะแนนลำดับความเร่งด่วน
+      let priorityScore = 0;
+      if (category === "OVERDUE") {
+        const maxOverdue = Math.max(
+          fuState.bucket === "OVERDUE" ? Math.abs(fuState.diffDays || 1) : 0,
+          vwState.bucket === "OVERDUE" ? Math.abs(vwState.diffDays || 1) : 0
+        );
+        priorityScore = 1000 + Math.min(maxOverdue, 365);
+      } else if (category === "TODAY") {
+        priorityScore = 500;
+      } else if (category === "UPCOMING") {
+        const upcomingDiffs = [
+          fuState.bucket === "UPCOMING" ? fuState.diffDays : null,
+          vwState.bucket === "UPCOMING" ? vwState.diffDays : null
+        ].filter(d => typeof d === "number");
+        const nearestDiff = upcomingDiffs.length > 0 ? Math.min(...upcomingDiffs) : 30;
+        priorityScore = Math.max(10, 200 - Math.min(nearestDiff, 180));
+      } else {
         priorityScore = 5;
       }
 
-      if (pipeline === "นัดชมห้อง") {
+      if (isViewingLead) {
         priorityScore += 15;
       }
 
-      let badgeHtml = "";
-      if (category === "OVERDUE") {
-        const overdueDays = Math.abs(diffDays || 1);
-        badgeHtml = `<span class="bg-rose-100 text-rose-800 border border-rose-200 text-[11px] px-2 py-0.5 rounded-full font-medium">🚨 เลยกำหนด ${overdueDays} วัน</span>`;
-      } else if (category === "TODAY") {
-        badgeHtml = `<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[11px] px-2 py-0.5 rounded-full font-medium">⏰ ติดตามวันนี้</span>`;
-      } else if (followUpDateStr) {
-        badgeHtml = `<span class="bg-sky-100 text-sky-800 border border-sky-200 text-[11px] px-2 py-0.5 rounded-full font-medium">📅 นัดติดตาม ${escapeHtml(followUpDateStr)}</span>`;
-      } else {
-        badgeHtml = `<span class="bg-slate-100 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-medium">⏳ รอกำหนดวันตาม</span>`;
-      }
+      // หาวันที่และเวลาที่ใกล้ที่สุดสำหรับใช้เรียงลำดับรอง
+      const candidateDates = [
+        isViewingLead ? viewingDateStr : "",
+        followUpDateStr
+      ].filter(Boolean).sort();
+      const nearestDateStr = candidateDates[0] || "9999-99-99";
+
+      const candidateTimes = [
+        isViewingLead && viewingDateStr === nearestDateStr ? viewingTimeStr : "",
+        followUpDateStr === nearestDateStr ? followUpTimeStr : ""
+      ].filter(Boolean).sort();
+      const nearestTimeStr = candidateTimes[0] || "99:99";
+
+      const badgeHtml = [viewingBadgeHtml, followUpBadgeHtml].filter(Boolean).join(" ");
 
       const followUpScheduleText = followUpDateStr
         ? `ติดตาม: ${followUpDateStr}${followUpTimeStr ? ` ${followUpTimeStr} น.` : ""}${followUpChannel ? ` (${followUpChannel})` : ""}`
         : (followUpChannel ? `ช่องทางตาม: ${followUpChannel}` : "ยังไม่ระบุวันนัดติดตาม");
 
-      const viewingScheduleText = viewingDateStr
-        ? `นัดเข้าชม: ${viewingDateStr}${viewingTimeStr ? ` ${viewingTimeStr} น.` : ""}`
+      const viewingScheduleText = isViewingLead
+        ? (viewingDateStr
+            ? `นัดเข้าชม: ${viewingDateStr}${viewingTimeStr ? ` ${viewingTimeStr} น.` : ""}`
+            : "ยังไม่ระบุวันนัดเข้าชม")
         : "";
 
       return {
         category,
+        isViewingLead,
+        followUpCategory: fuState.bucket,
+        viewingCategory: vwState.bucket,
         priorityScore,
-        diffDays,
+        diffDays: fuState.diffDays,
+        viewingDiffDays: vwState.diffDays,
+        nearestDateStr,
+        nearestTimeStr,
         followUpDateStr,
         followUpTimeStr,
         followUpChannel,
         viewingDateStr,
         viewingTimeStr,
         badgeHtml,
+        viewingBadgeHtml,
+        followUpBadgeHtml,
         followUpScheduleText,
         viewingScheduleText
       };
@@ -2060,7 +2192,51 @@
       renderStockList();
     }
 
+    function updateStockStats() {
+      const counts = {
+        ALL: { total: 0, rent: 0, sale: 0 },
+        Available: { total: 0, rent: 0, sale: 0 },
+        Booked: { total: 0, rent: 0, sale: 0 },
+        Closed: { total: 0, rent: 0, sale: 0 }
+      };
+
+      currentStock.forEach(item => {
+        const status = String(item.Status || "Available").trim();
+        const listingType = String(item.Listing_Type || "").trim();
+        const isRent = listingType === "Rent" || listingType === "Sale & Rent" || listingType === "Rent & Sale";
+        const isSale = listingType === "Sale" || listingType === "Sale & Rent" || listingType === "Rent & Sale";
+
+        const addToBucket = (bucket) => {
+          bucket.total++;
+          if (isRent) bucket.rent++;
+          if (isSale) bucket.sale++;
+        };
+
+        addToBucket(counts.ALL);
+        if (status === "Available") {
+          addToBucket(counts.Available);
+        } else if (status === "Booked") {
+          addToBucket(counts.Booked);
+        } else if (status === "Rented" || status === "Sold") {
+          addToBucket(counts.Closed);
+        }
+      });
+
+      const setCard = (numId, subId, data) => {
+        const numEl = document.getElementById(numId);
+        const subEl = document.getElementById(subId);
+        if (numEl) numEl.innerText = data.total;
+        if (subEl) subEl.innerText = `เช่า ${data.rent} | ขาย ${data.sale}`;
+      };
+
+      setCard("statTotalRooms", "statTotalRoomsSub", counts.ALL);
+      setCard("statAvailableRooms", "statAvailableRoomsSub", counts.Available);
+      setCard("statBookedRooms", "statBookedRoomsSub", counts.Booked);
+      setCard("statClosedRooms", "statClosedRoomsSub", counts.Closed);
+    }
+
     function renderStockList() {
+      updateStockStats();
       const container = document.getElementById("stockList");
       const filterEl = document.getElementById("filterManageStatus");
       const searchEl = document.getElementById("searchManageInput");
@@ -2907,9 +3083,12 @@
       let urgent7Count = 0;
       let expiredCount = 0;
 
-      let followUpOverdueCount = 0;
-      let followUpTodayCount = 0;
-      let followUpUpcomingCount = 0;
+      const fuBuckets = {
+        OVERDUE: { total: 0, viewing: 0, followUp: 0 },
+        TODAY: { total: 0, viewing: 0, followUp: 0 },
+        UPCOMING: { total: 0, viewing: 0, followUp: 0 },
+        UNSCHEDULED: { total: 0, viewing: 0, followUp: 0 }
+      };
 
       allCustomers.forEach(c => {
         const st = String(c.Pipeline_Status || "").trim();
@@ -2932,10 +3111,16 @@
         }
 
         const fu = getFollowUpUrgencyInfo(c);
-        if (fu && fu.followUpDateStr) {
-          if (fu.category === "OVERDUE") followUpOverdueCount++;
-          else if (fu.category === "TODAY") followUpTodayCount++;
-          else followUpUpcomingCount++;
+        if (fu) {
+          if (fuBuckets[fu.category]) {
+            fuBuckets[fu.category].total++;
+          }
+          if (fu.isViewingLead && fu.viewingCategory && fuBuckets[fu.viewingCategory]) {
+            fuBuckets[fu.viewingCategory].viewing++;
+          }
+          if (fu.followUpCategory && fuBuckets[fu.followUpCategory]) {
+            fuBuckets[fu.followUpCategory].followUp++;
+          }
         }
       });
 
@@ -2948,12 +3133,39 @@
         expSub.innerText = `เร่งด่วน ≤7 วัน: ${urgent7Count} / หมดอายุแล้ว: ${expiredCount}`;
       }
 
-      const fuOverdueEl = document.getElementById("followUpOverdueCount");
-      const fuTodayEl = document.getElementById("followUpTodayCount");
-      const fuUpcomingEl = document.getElementById("followUpUpcomingCount");
-      if (fuOverdueEl) fuOverdueEl.innerText = followUpOverdueCount;
-      if (fuTodayEl) fuTodayEl.innerText = followUpTodayCount;
-      if (fuUpcomingEl) fuUpcomingEl.innerText = followUpUpcomingCount;
+      const setFuCard = (numId, subId, bucketData) => {
+        const numEl = document.getElementById(numId);
+        const subEl = document.getElementById(subId);
+        if (numEl) numEl.innerText = bucketData.total;
+        if (subEl) subEl.innerText = `นัดชม ${bucketData.viewing} | ติดตาม ${bucketData.followUp}`;
+      };
+
+      setFuCard("followUpOverdueCount", "followUpOverdueSub", fuBuckets.OVERDUE);
+      setFuCard("followUpTodayCount", "followUpTodaySub", fuBuckets.TODAY);
+      setFuCard("followUpUpcomingCount", "followUpUpcomingSub", fuBuckets.UPCOMING);
+      setFuCard("followUpUnscheduledCount", "followUpUnscheduledSub", fuBuckets.UNSCHEDULED);
+    }
+
+    function matchesFollowUpFilter(info, filterVal) {
+      if (!filterVal || filterVal === "ALL") return true;
+
+      if (filterVal === "OVERDUE" || filterVal === "TODAY" || filterVal === "UPCOMING" || filterVal === "UNSCHEDULED") {
+        return info.category === filterVal;
+      }
+
+      if (filterVal === "VIEWING_ALL") return info.isViewingLead;
+      if (filterVal === "VIEWING_OVERDUE") return info.isViewingLead && info.viewingCategory === "OVERDUE";
+      if (filterVal === "VIEWING_TODAY") return info.isViewingLead && info.viewingCategory === "TODAY";
+      if (filterVal === "VIEWING_UPCOMING") return info.isViewingLead && info.viewingCategory === "UPCOMING";
+      if (filterVal === "VIEWING_UNSCHEDULED") return info.isViewingLead && info.viewingCategory === "UNSCHEDULED";
+
+      if (filterVal === "FOLLOWUP_ALL") return true;
+      if (filterVal === "FOLLOWUP_OVERDUE") return info.followUpCategory === "OVERDUE";
+      if (filterVal === "FOLLOWUP_TODAY") return info.followUpCategory === "TODAY";
+      if (filterVal === "FOLLOWUP_UPCOMING") return info.followUpCategory === "UPCOMING";
+      if (filterVal === "FOLLOWUP_UNSCHEDULED") return info.followUpCategory === "UNSCHEDULED";
+
+      return true;
     }
 
     function renderFollowUpQueue() {
@@ -2972,14 +3184,16 @@
         .filter(entry => Boolean(entry.info))
         .filter(entry => {
           const { customer, info } = entry;
-          if (fUrgency !== "ALL" && info.category !== fUrgency) return false;
+          if (!matchesFollowUpFilter(info, fUrgency)) return false;
           if (fChannel !== "ALL" && String(info.followUpChannel || "").trim() !== fChannel) return false;
 
           if (!q) return true;
+          const formattedContact = formatContactInfoDisplay(customer.Contact_Info, customer.Contact_Channel);
           const hay = [
             customer.Customer_ID,
             customer.Full_Name,
             customer.Contact_Info,
+            formattedContact,
             customer.Room_ID,
             customer.Project_Ref,
             customer.Preferred_Zone,
@@ -2992,11 +3206,11 @@
           if (b.info.priorityScore !== a.info.priorityScore) {
             return b.info.priorityScore - a.info.priorityScore;
           }
-          const dateA = a.info.followUpDateStr || "9999-99-99";
-          const dateB = b.info.followUpDateStr || "9999-99-99";
+          const dateA = a.info.nearestDateStr || "9999-99-99";
+          const dateB = b.info.nearestDateStr || "9999-99-99";
           if (dateA !== dateB) return dateA.localeCompare(dateB);
-          const timeA = a.info.followUpTimeStr || "99:99";
-          const timeB = b.info.followUpTimeStr || "99:99";
+          const timeA = a.info.nearestTimeStr || "99:99";
+          const timeB = b.info.nearestTimeStr || "99:99";
           return timeA.localeCompare(timeB);
         });
 
@@ -3040,7 +3254,7 @@
                 ${info.viewingScheduleText ? `<span class="text-indigo-700 font-medium">🗓️ ${escapeHtml(info.viewingScheduleText)}</span>` : ""}
               </div>
               <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                <span>${escapeHtml(c.Contact_Channel || "-")}: ${escapeHtml(c.Contact_Info || "-")}</span>
+                <span>${escapeHtml(c.Contact_Channel || "-")}: ${escapeHtml(formatContactInfoDisplay(c.Contact_Info, c.Contact_Channel) || "-")}</span>
                 <span>${escapeHtml(roomLabel)}</span>
                 ${c.Preferred_Zone ? `<span>โซน: ${escapeHtml(c.Preferred_Zone)}</span>` : ""}
               </div>
@@ -3082,7 +3296,7 @@
 
       document.getElementById("quickFollowUpCustomerId").value = cust.Customer_ID || "";
       document.getElementById("quickFollowUpTitle").innerText = `อัปเดตการติดตาม — ${cust.Customer_ID || ""}`;
-      document.getElementById("quickFollowUpSub").innerText = `${cust.Full_Name || "-"} (${cust.Contact_Channel || "-"}: ${cust.Contact_Info || "-"})`;
+      document.getElementById("quickFollowUpSub").innerText = `${cust.Full_Name || "-"} (${cust.Contact_Channel || "-"}: ${formatContactInfoDisplay(cust.Contact_Info, cust.Contact_Channel) || "-"})`;
 
       const currentPipeline = String(cust.Pipeline_Status || "สนใจ").trim();
       pipelineSelect.value = allPipelines.includes(currentPipeline) ? currentPipeline : "สนใจ";
@@ -3323,7 +3537,7 @@
           </div>
           <div>
             <div class="text-xs text-slate-400">ข้อมูลติดต่อ</div>
-            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(cust.Contact_Info || "-")}</div>
+            <div class="font-medium text-slate-800 mt-0.5">${escapeHtml(formatContactInfoDisplay(cust.Contact_Info, cust.Contact_Channel) || "-")}</div>
           </div>
           <div>
             <div class="text-xs text-slate-400">ห้องที่ผูกไว้ (Room_ID)</div>
@@ -3407,7 +3621,7 @@
       document.getElementById("Customer_ID").value = cust.Customer_ID || "";
       document.getElementById("Full_Name").value = cust.Full_Name || "";
       document.getElementById("Contact_Channel").value = cust.Contact_Channel || "";
-      document.getElementById("Contact_Info").value = cust.Contact_Info || "";
+      document.getElementById("Contact_Info").value = formatContactInfoDisplay(cust.Contact_Info, cust.Contact_Channel) || "";
       document.getElementById("Interest_Type").value = cust.Interest_Type || "";
 
       onInterestTypeChange(cust.Room_ID || "", cust.Pipeline_Status || "สนใจ");
@@ -3570,7 +3784,7 @@
           Customer_ID: wasEditing ? document.getElementById("Customer_ID").value.trim() : "",
           Full_Name: document.getElementById("Full_Name").value.trim(),
           Contact_Channel: document.getElementById("Contact_Channel").value.trim(),
-          Contact_Info: document.getElementById("Contact_Info").value.trim(),
+          Contact_Info: formatContactInfoDisplay(document.getElementById("Contact_Info").value.trim(), document.getElementById("Contact_Channel").value.trim()),
           Interest_Type: interestTypeVal,
           Pipeline_Status: pipelineStatusVal,
           Room_ID: roomIdVal,
@@ -3722,6 +3936,7 @@
           c.Customer_ID,
           c.Full_Name,
           c.Contact_Info,
+          formatContactInfoDisplay(c.Contact_Info, c.Contact_Channel),
           c.Contact_Channel,
           c.Room_ID,
           c.Preferred_Zone,
@@ -3784,7 +3999,7 @@
                 ${expInfo ? expInfo.badgeHtml : ""}
               </div>
               <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                <span>${escapeHtml(c.Contact_Channel || "-")}: ${escapeHtml(c.Contact_Info || "-")}</span>
+                <span>${escapeHtml(c.Contact_Channel || "-")}: ${escapeHtml(formatContactInfoDisplay(c.Contact_Info, c.Contact_Channel) || "-")}</span>
                 <span>${escapeHtml(roomLabel)}</span>
                 ${budgetText ? `<span>${escapeHtml(budgetText)}</span>` : ""}
                 ${dealText ? `<span class="text-emerald-700 font-medium">${escapeHtml(dealText)}</span>` : ""}
