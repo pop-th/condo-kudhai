@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คอนโดคัดให้ - รวมห้องเช่าทั้งหมด</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <header class="bg-white shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3 sm:gap-5">
+        <a href="index.html" class="flex items-center gap-2 shrink-0">
+          <span class="bg-blue-600 text-white font-bold px-3 py-1 rounded-lg text-lg">CONDO</span>
+          <span class="font-semibold text-xl text-slate-800">KUDHAI</span>
+        </a>
+        <nav class="flex items-center gap-1.5 sm:gap-2">
+          <a href="index.html"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent whitespace-nowrap transition">
+            หาห้องว่างทั้งหมด (เช่า &amp; ซื้อ)
+          </a>
+          <a href="rentals.html"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+            รวมห้องเช่าทั้งหมด
+          </a>
+        </nav>
+      </div>
+      <div id="realtimeStatusWrapper" class="flex items-center gap-2 text-xs sm:text-sm text-slate-500" title="กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล">
+        <span class="relative flex h-2.5 w-2.5">
+          <span id="realtimeDotPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+          <span id="realtimeDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+        </span>
+        <span>อัปเดตคลังห้องเช่า Real-time</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="bg-slate-900 text-white py-8">
+    <div class="max-w-7xl mx-auto px-4">
+      <h1 class="text-2xl md:text-3xl font-semibold mb-2">รวมห้องเช่าทั้งหมด</h1>
+      <p class="text-sm text-slate-300 mb-6">ดูสต็อกห้องเช่าทั้งหมด ทั้งห้องว่างพร้อมเข้าอยู่และห้องมีผู้เช่าอยู่ เพื่อวางแผนหรือลงชื่อรอคิวล่วงหน้า</p>
+
+      <div class="bg-white text-slate-800 p-5 rounded-xl shadow-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-slate-500 mb-1">ค้นหาชื่อโครงการ / รหัสทรัพย์ / โซน</label>
+          <input type="text" id="filterKeyword" oninput="applyFilters()" placeholder="เช่น Maru, ลาดพร้าว, CD-0001..."
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">สถานะห้องเช่า</label>
+          <select id="filterStatus" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">ทั้งหมด (ว่าง &amp; มีผู้เช่าอยู่)</option>
+            <option value="Available">พร้อมเข้าอยู่</option>
+            <option value="Rented">มีผู้เช่าอยู่</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">การเลี้ยงสัตว์</label>
+          <select id="filterPet" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">ทั้งหมด</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">โซน / ย่าน</label>
+          <select id="filterZone" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">ทุกโซน</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">สายรถไฟฟ้า</label>
+          <select id="filterLine" onchange="onLineChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">ทุกสายรถไฟฟ้า</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">สถานีรถไฟฟ้า</label>
+          <select id="filterStation" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">ทุกสถานี</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">รูปแบบห้อง</label>
+          <select id="filterRoomType" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">ทุกรูปแบบ</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-medium text-slate-500 mb-1">งบค่าเช่าสูงสุด (บาท/เดือน)</label>
+          <input type="number" id="filterMaxRent" oninput="applyFilters()" placeholder="เช่น 25000"
+            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div class="lg:col-span-2 flex items-end justify-end gap-2">
+          <button type="button" onclick="resetFilters()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">ล้างตัวกรอง</button>
+          <button type="button" onclick="applyFilters()" class="px-6 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow">ค้นหาห้องเช่า</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-lg font-semibold text-slate-700">รายการห้องเช่า (<span id="resultCount">0</span> รายการ)</h2>
+        <span id="summaryBreakdown" class="text-xs text-slate-500 bg-white border border-slate-200 px-2.5 py-1 rounded-full"></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="lastUpdatedText" class="text-xs text-slate-400">อัปเดตล่าสุด: -</span>
+        <button type="button" onclick="refreshRentals()" class="border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg px-3 py-1.5 text-sm bg-white">
+          🔄 รีเฟรชข้อมูล
+        </button>
+        <select id="sortOrder" onchange="applyFilters()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white">
+          <option value="plan_smart">แนะนำ: ว่าง &amp; ใกล้หมดสัญญา</option>
+          <option value="newest">เรียงตามรายการล่าสุด</option>
+          <option value="rent_asc">ราคาเช่า: ต่ำ - สูง</option>
+          <option value="rent_desc">ราคาเช่า: สูง - ต่ำ</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="loading" class="text-center py-20 text-slate-500">
+      <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3"></div>
+      กำลังดึงข้อมูลคลังห้องเช่าทั้งหมด...
+    </div>
+
+    <div id="condoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+    <div id="loadMoreContainer" class="hidden mt-8 flex flex-col items-center gap-2">
+      <button type="button" id="loadMoreBtn" onclick="loadMoreCondos()"
+        class="px-6 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-xl shadow-sm text-sm font-medium transition">
+        แสดงเพิ่มเติม
+      </button>
+      <span id="loadMoreStatusText" class="text-xs text-slate-400"></span>
+    </div>
+  </main>
+
+  <div id="detailModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto" onclick="closeModal(event)">
+    <div id="detailModalCard" class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
+      <div class="bg-white px-6 py-4 border-b flex justify-between items-center z-10 shrink-0">
+        <span id="modalId" class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded"></span>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="modalContent" class="p-6 overflow-y-auto flex-1"></div>
+      <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs px-4 py-2 rounded-lg font-medium">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyyitmRGk04S1IyiAjr93nH1hVE1o2b-wQ-ydCTSVf94hkBdQzZolvz-77yXH8JKwzO/exec";
+    const DEFAULT_MESSENGER_URL = "https://m.me/condokudhai";
+    const INITIAL_VISIBLE_COUNT = 12;
+    const LOAD_MORE_STEP = 12;
+
+    let allRentals = [];
+    let currentFilteredRentals = [];
+    let visibleCount = INITIAL_VISIBLE_COUNT;
+    let transitMap = {};
+
+    function setConnectionStatus(state) {
+      const dot = document.getElementById("realtimeDot");
+      const ping = document.getElementById("realtimeDotPing");
+      const wrapper = document.getElementById("realtimeStatusWrapper");
+      if (!dot || !ping || !wrapper) return;
+
+      if (state === "connected") {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        wrapper.title = "เชื่อมต่อกับฐานข้อมูลสำเร็จ";
+      } else if (state === "error") {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500";
+        ping.className = "hidden";
+        wrapper.title = "ไม่สามารถเชื่อมต่อฐานข้อมูลได้";
+      } else {
+        dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75";
+        wrapper.title = "กำลังเชื่อมต่อฐานข้อมูล...";
+      }
+    }
+
+    function updateLastUpdatedLabel() {
+      const el = document.getElementById("lastUpdatedText");
+      if (!el) return;
+      const nowStr = new Date().toLocaleTimeString("th-TH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+      el.innerText = `อัปเดตล่าสุด: ${nowStr}`;
+    }
+
+    function parseAuditTimestamp(rawValue) {
+      if (!rawValue) return 0;
+      if (rawValue instanceof Date) {
+        const ms = rawValue.getTime();
+        return isNaN(ms) ? 0 : ms;
+      }
+
+      const str = String(rawValue).trim();
+      if (!str) return 0;
+
+      const match = str.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2}):(\d{2})/);
+      if (match) {
+        const dt = new Date(
+          Number(match[1]),
+          Number(match[2]) - 1,
+          Number(match[3]),
+          Number(match[4]),
+          Number(match[5]),
+          Number(match[6])
+        );
+        return isNaN(dt.getTime()) ? 0 : dt.getTime();
+      }
+
+      const parsed = Date.parse(str);
+      return isNaN(parsed) ? 0 : parsed;
+    }
+
+    function getRoomLatestTimestamp(item) {
+      const updatedMs = parseAuditTimestamp(item.Updated_At);
+      if (updatedMs > 0) return updatedMs;
+
+      const createdMs = parseAuditTimestamp(item.Created_At);
+      if (createdMs > 0) return createdMs;
+
+      return 0;
+    }
+
+    function getContractDaysLeft(item) {
+      if (item.Contract_Days_Left !== null && item.Contract_Days_Left !== undefined && item.Contract_Days_Left !== "") {
+        const num = Number(item.Contract_Days_Left);
+        if (!isNaN(num)) return num;
+      }
+
+      const endStr = String(item.Contract_End || "").trim();
+      const match = endStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return null;
+
+      const endUtc = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.ceil((endUtc - todayUtc) / 86400000);
+    }
+
+    function getContractRemainingBadge(item) {
+      const days = getContractDaysLeft(item);
+      if (days === null || days <= 0) {
+        return {
+          text: "รออัปเดตสถานะผู้เช่าเดิม",
+          classes: "bg-indigo-50 text-indigo-700 border-indigo-200",
+          days: null
+        };
+      }
+      if (days <= 30) {
+        return {
+          text: `เหลืออีก ${days} วัน`,
+          classes: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          days: days
+        };
+      }
+      if (days <= 60) {
+        return {
+          text: `เหลืออีก ${days} วัน`,
+          classes: "bg-amber-50 text-amber-800 border-amber-200",
+          days: days
+        };
+      }
+      return {
+        text: `เหลืออีก ${days} วัน`,
+        classes: "bg-slate-100 text-slate-600 border-slate-200",
+        days: days
+      };
+    }
+
+    async function init() {
+      setConnectionStatus("connecting");
+      try {
+        const separator = API_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${API_URL}${separator}mode=rentCatalog`);
+        if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+        const data = await res.json();
+        const rawList = data.rentals || data.condos || [];
+        allRentals = rawList.map((item, idx) => ({
+          ...item,
+          _rowIndex: idx
+        }));
+        const opts = data.options || {};
+        transitMap = opts.transitMap || {};
+
+        fillSelect("filterZone", opts.zones || [], "ทุกโซน");
+        fillSelect("filterLine", Object.keys(transitMap), "ทุกสายรถไฟฟ้า");
+        fillSelect("filterRoomType", opts.roomTypes || [], "ทุกรูปแบบ");
+        fillSelect("filterPet", opts.petPolicies || [], "ทั้งหมด");
+        onLineChange();
+        updateLastUpdatedLabel();
+        setConnectionStatus("connected");
+      } catch (err) {
+        console.error(err);
+        setConnectionStatus("error");
+        document.getElementById("loading").innerHTML = "โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบ Web App URL และการอัปเดตเวอร์ชัน Deploy";
+      } finally {
+        document.getElementById("loading").classList.add("hidden");
+      }
+    }
+
+    async function refreshRentals() {
+      document.getElementById("loading").innerHTML = `
+        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3"></div>
+        กำลังอัปเดตคลังห้องเช่า...
+      `;
+      document.getElementById("loading").classList.remove("hidden");
+      await init();
+    }
+
+    function fillSelect(id, items, defaultLabel) {
+      const el = document.getElementById(id);
+      el.innerHTML = `<option value="">${defaultLabel}</option>`;
+      items.forEach(val => {
+        el.innerHTML += `<option value="${val}">${val}</option>`;
+      });
+    }
+
+    function onLineChange() {
+      const selectedLine = document.getElementById("filterLine").value;
+      let stations = [];
+      if (selectedLine && transitMap[selectedLine]) {
+        stations = transitMap[selectedLine];
+      } else {
+        Object.values(transitMap).forEach(list => stations.push(...list));
+        stations = [...new Set(stations)];
+      }
+      fillSelect("filterStation", stations, "ทุกสถานี");
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const keyword = document.getElementById("filterKeyword").value.toLowerCase().trim();
+      const status = document.getElementById("filterStatus").value;
+      const pet = document.getElementById("filterPet").value;
+      const zone = document.getElementById("filterZone").value;
+      const line = document.getElementById("filterLine").value;
+      const station = document.getElementById("filterStation").value;
+      const roomType = document.getElementById("filterRoomType").value;
+      const maxRent = parseFloat(document.getElementById("filterMaxRent").value);
+      const sort = document.getElementById("sortOrder").value;
+
+      let filtered = allRentals.filter(item => {
+        const matchKeyword = !keyword ||
+          String(item.Project_Name || "").toLowerCase().includes(keyword) ||
+          String(item.ID || "").toLowerCase().includes(keyword) ||
+          String(item.Zone || "").toLowerCase().includes(keyword);
+
+        const matchStatus = !status || String(item.Status || "").trim() === status;
+        const matchPet = !pet || item.Pet_Friendly === pet;
+        const matchZone = !zone || item.Zone === zone;
+        const matchLine = !line || item.Transit_Line === line;
+        const matchStation = !station || item.Station === station;
+        const matchRoomType = !roomType || item.Room_Type === roomType;
+
+        let matchPrice = true;
+        if (!isNaN(maxRent) && maxRent > 0) {
+          matchPrice = Number(item.Rent_Price) > 0 && Number(item.Rent_Price) <= maxRent;
+        }
+
+        return matchKeyword && matchStatus && matchPet && matchZone && matchLine && matchStation && matchRoomType && matchPrice;
+      });
+
+      if (sort === "plan_smart") {
+        filtered.sort((a, b) => {
+          const aAvail = a.Status === "Available" ? 0 : 1;
+          const bAvail = b.Status === "Available" ? 0 : 1;
+          if (aAvail !== bAvail) return aAvail - bAvail;
+
+          if (a.Status === "Available" && b.Status === "Available") {
+            const timeDiff = getRoomLatestTimestamp(b) - getRoomLatestTimestamp(a);
+            if (timeDiff !== 0) return timeDiff;
+            return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+          }
+
+          const aDays = getContractDaysLeft(a);
+          const bDays = getContractDaysLeft(b);
+          const aSortDays = aDays !== null && aDays > 0 ? aDays : 999999;
+          const bSortDays = bDays !== null && bDays > 0 ? bDays : 999999;
+          if (aSortDays !== bSortDays) return aSortDays - bSortDays;
+
+          return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+        });
+      }
+      if (sort === "newest") {
+        filtered.sort((a, b) => {
+          const timeDiff = getRoomLatestTimestamp(b) - getRoomLatestTimestamp(a);
+          if (timeDiff !== 0) return timeDiff;
+          return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
+        });
+      }
+      if (sort === "rent_asc") filtered.sort((a, b) => (Number(a.Rent_Price) || 99999999) - (Number(b.Rent_Price) || 99999999));
+      if (sort === "rent_desc") filtered.sort((a, b) => (Number(b.Rent_Price) || 0) - (Number(a.Rent_Price) || 0));
+
+      currentFilteredRentals = filtered;
+      visibleCount = INITIAL_VISIBLE_COUNT;
+      renderCards(currentFilteredRentals);
+    }
+
+    function resetFilters() {
+      document.getElementById("filterKeyword").value = "";
+      document.getElementById("filterStatus").value = "";
+      document.getElementById("filterPet").value = "";
+      document.getElementById("filterZone").value = "";
+      document.getElementById("filterLine").value = "";
+      document.getElementById("filterRoomType").value = "";
+      document.getElementById("filterMaxRent").value = "";
+      onLineChange();
+    }
+
+    function formatRentPrice(rent) {
+      if (Number(rent) > 0) {
+        return `<div class="text-blue-600 font-bold text-lg">฿${Number(rent).toLocaleString()} <span class="text-xs font-normal text-slate-500">/เดือน</span></div>`;
+      }
+      return `<div class="text-slate-400">สอบถามค่าเช่า</div>`;
+    }
+
+    function buildMessengerLink(item) {
+      const rawContact = item.Direct_contact || item.Contact_Line || "";
+      const baseUrl = String(rawContact).trim() || DEFAULT_MESSENGER_URL;
+      const roomId = item.ID || "";
+      const projectName = item.Project_Name || "";
+      const roomType = item.Room_Type || "";
+      const rentNum = Number(item.Rent_Price) || 0;
+      const rentText = rentNum > 0 ? `ค่าเช่า ${rentNum.toLocaleString()} บ./เดือน` : "สอบถามค่าเช่า";
+
+      let rawMessage = "";
+      if (item.Status === "Rented") {
+        const days = getContractDaysLeft(item);
+        const daysPart = days !== null && days > 0 ? ` | สัญญาเดิมเหลืออีก ${days} วัน` : "";
+        rawMessage = `สนใจลงชื่อรอคิวเช่า รหัส ${roomId} โครงการ ${projectName} (${rentText}${daysPart})`;
+      } else {
+        const typePrefix = roomType ? `${roomType} ` : "";
+        rawMessage = `สนใจเช่าห้องว่าง รหัส ${roomId} โครงการ ${projectName} (${typePrefix}${rentText})`;
+      }
+
+      const msg = encodeURIComponent(rawMessage);
+      const separator = baseUrl.includes("?") ? "&" : "?";
+      return `${baseUrl}${separator}text=${msg}`;
+    }
+
+    function getStatusBadge(status) {
+      if (status === "Rented") {
+        return `<span class="absolute top-3 right-3 bg-amber-500 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">มีผู้เช่าอยู่</span>`;
+      }
+      return `<span class="absolute top-3 right-3 bg-emerald-600 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">พร้อมเข้าอยู่</span>`;
+    }
+
+    function updateLoadMoreButton(totalCount, shownCount) {
+      const container = document.getElementById("loadMoreContainer");
+      const btn = document.getElementById("loadMoreBtn");
+      const statusText = document.getElementById("loadMoreStatusText");
+      if (!container || !btn) return;
+
+      if (totalCount > shownCount) {
+        btn.innerText = "แสดงเพิ่มเติม";
+        if (statusText) {
+          statusText.innerText = `${shownCount} จาก ${totalCount} รายการ`;
+        }
+        container.classList.remove("hidden");
+      } else {
+        if (statusText) {
+          statusText.innerText = "";
+        }
+        container.classList.add("hidden");
+      }
+    }
+
+    function loadMoreCondos() {
+      visibleCount += LOAD_MORE_STEP;
+      renderCards(currentFilteredRentals);
+    }
+
+    function renderCards(list) {
+      document.getElementById("resultCount").innerText = list.length;
+
+      const availableCount = list.filter(i => i.Status === "Available").length;
+      const rentedCount = list.filter(i => i.Status === "Rented").length;
+      const summaryEl = document.getElementById("summaryBreakdown");
+      if (summaryEl) {
+        summaryEl.innerText = `พร้อมเข้าอยู่ ${availableCount} ห้อง · มีผู้เช่าอยู่ ${rentedCount} ห้อง`;
+      }
+
+      const grid = document.getElementById("condoGrid");
+      grid.innerHTML = "";
+
+      if (list.length === 0) {
+        updateLoadMoreButton(0, 0);
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-slate-400 bg-white rounded-xl border">ไม่พบห้องเช่าที่ตรงตามเงื่อนไขการค้นหา</div>`;
+        return;
+      }
+
+      const itemsToShow = list.slice(0, visibleCount);
+
+      itemsToShow.forEach((item, idx) => {
+        const img = item.Cover_Image || "https://via.placeholder.com/600x400?text=No+Image";
+        const isRented = item.Status === "Rented";
+        const petBadge = item.Pet_Friendly === "ได้"
+          ? `<span class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-medium">🐾 เลี้ยงสัตว์ได้</span>`
+          : "";
+
+        let contractBannerHtml = "";
+        if (isRented) {
+          const badgeInfo = getContractRemainingBadge(item);
+          contractBannerHtml = `
+            <div class="mb-3 px-3 py-2 rounded-lg border text-xs font-medium flex items-center justify-between ${badgeInfo.classes}">
+              <span>⏳ ${badgeInfo.text}</span>
+              <span class="opacity-80 font-normal">รอคิวได้</span>
+            </div>
+          `;
+        }
+
+        grid.innerHTML += `
+          <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border ${isRented ? "border-slate-200/90" : "border-slate-200"} overflow-hidden flex flex-col">
+            <div class="relative h-52 bg-slate-200 cursor-pointer" onclick="openModalByIndex(${idx})">
+              <img src="${img}" alt="${item.Project_Name}" class="w-full h-full object-cover ${isRented ? "brightness-[0.96]" : ""}">
+              <span class="absolute top-3 left-3 bg-slate-900/80 text-white text-xs px-2.5 py-1 rounded-md font-medium">${item.ID}</span>
+              ${getStatusBadge(item.Status)}
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
+                  <span>📍 ${item.Station || item.Zone || ""}</span>
+                  ${item.Transit_Distance ? `<span>(${item.Transit_Distance})</span>` : ""}
+                </div>
+                <h3 class="font-semibold text-base text-slate-800 line-clamp-1 mb-2">${item.Project_Name}</h3>
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                  <span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">${item.Room_Type}</span>
+                  <span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">${item.Size_Sqm} ตร.ม.</span>
+                  <span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">ชั้น ${item.Floor}</span>
+                  ${petBadge}
+                </div>
+                ${contractBannerHtml}
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div>${formatRentPrice(item.Rent_Price)}</div>
+                <button type="button" onclick="openModalByIndex(${idx})"
+                  class="text-sm bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-lg font-medium">
+                  ดูรายละเอียด
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      updateLoadMoreButton(list.length, itemsToShow.length);
+    }
+
+    function selectPreviewImage(url, btnEl) {
+      const mainImg = document.getElementById("modalMainImage");
+      if (mainImg) mainImg.src = url;
+      document.querySelectorAll(".modal-thumb").forEach(el => {
+        el.classList.remove("ring-2", "ring-blue-600", "opacity-100");
+        el.classList.add("opacity-70");
+      });
+      if (btnEl) {
+        btnEl.classList.remove("opacity-70");
+        btnEl.classList.add("ring-2", "ring-blue-600", "opacity-100");
+      }
+    }
+
+    function openModalByIndex(idx) {
+      const item = currentFilteredRentals[idx];
+      if (!item) return;
+      openModal(item);
+    }
+
+    function openModal(item) {
+      const isRented = item.Status === "Rented";
+      const statusLabel = isRented ? "มีผู้เช่าอยู่" : "พร้อมเข้าอยู่";
+      document.getElementById("modalId").innerText = `รหัสทรัพย์: ${item.ID} | ${statusLabel}`;
+
+      const gallery = item.Gallery_Images ? String(item.Gallery_Images).split(",").map(s => s.trim()).filter(Boolean) : [];
+      const allImages = [item.Cover_Image, ...gallery].filter(Boolean);
+
+      const firstImg = allImages[0] || "https://via.placeholder.com/800x500?text=No+Image";
+      const thumbsHtml = allImages.length > 1
+        ? `<div class="flex gap-2 overflow-x-auto pb-2 mt-2">
+            ${allImages.map((url, idx) => `
+              <button type="button" onclick="selectPreviewImage('${url}', this)"
+                class="modal-thumb shrink-0 w-20 h-16 rounded-lg overflow-hidden border transition ${idx === 0 ? 'ring-2 ring-blue-600 opacity-100' : 'opacity-70 hover:opacity-100'}">
+                <img src="${url}" class="w-full h-full object-cover">
+              </button>
+            `).join("")}
+           </div>`
+        : "";
+
+      const highlightsHtml = item.Highlights
+        ? String(item.Highlights).split(",").map(h => `<span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-md">✓ ${h.trim()}</span>`).join("")
+        : "";
+
+      const messengerUrl = buildMessengerLink(item);
+      const badgeInfo = isRented ? getContractRemainingBadge(item) : null;
+
+      const contractNoticeHtml = isRented && badgeInfo
+        ? `<div class="mb-5 p-3.5 rounded-xl border ${badgeInfo.classes} flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div class="font-medium">⏳ สถานะสัญญาปัจจุบัน: ${badgeInfo.text}</div>
+            <div class="text-xs opacity-85">* กำหนดการอาจเปลี่ยนแปลงหากผู้เช่าเดิมต่อสัญญา</div>
+          </div>`
+        : "";
+
+      const ctaButtonHtml = isRented
+        ? `<a href="${messengerUrl}" target="_blank" rel="noopener noreferrer"
+            class="bg-amber-600 hover:bg-amber-700 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm flex items-center gap-2">
+            🔔 ลงชื่อรอคิว / แจ้งเตือนเมื่อหลุดว่าง
+          </a>`
+        : `<a href="${messengerUrl}" target="_blank" rel="noopener noreferrer"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm flex items-center gap-2">
+            💬 สนใจห้องนี้ ทักแชท Facebook
+          </a>`;
+
+      document.getElementById("modalContent").innerHTML = `
+        <h2 class="text-2xl font-bold text-slate-800 mb-1">${item.Project_Name}</h2>
+        <p class="text-sm text-slate-500 mb-4">โซน: ${item.Zone || "-"} | ใกล้: ${item.Station || "-"} (${item.Transit_Distance || "-"})</p>
+
+        ${contractNoticeHtml}
+
+        <div class="mb-5">
+          <img id="modalMainImage" src="${firstImg}" class="w-full h-72 sm:h-80 object-cover rounded-xl border bg-slate-100">
+          ${thumbsHtml}
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-xl mb-5 flex flex-wrap justify-between items-center gap-4 border">
+          <div>${formatRentPrice(item.Rent_Price)}</div>
+          ${ctaButtonHtml}
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-5">
+          <div class="bg-slate-50 p-3 rounded-lg"><span class="text-slate-400 block text-xs">รูปแบบห้อง</span><strong>${item.Room_Type || "-"}</strong></div>
+          <div class="bg-slate-50 p-3 rounded-lg"><span class="text-slate-400 block text-xs">พื้นที่ใช้สอย</span><strong>${item.Size_Sqm || "-"} ตร.ม.</strong></div>
+          <div class="bg-slate-50 p-3 rounded-lg"><span class="text-slate-400 block text-xs">ชั้น / อาคาร</span><strong>ชั้น ${item.Floor || "-"} (${item.Project_Type || "-"})</strong></div>
+          <div class="bg-slate-50 p-3 rounded-lg"><span class="text-slate-400 block text-xs">เลี้ยงสัตว์</span><strong>${item.Pet_Friendly || "-"}</strong></div>
+        </div>
+
+        <div class="mb-5">
+          <h4 class="font-semibold text-sm mb-2">จุดเด่นและสิ่งอำนวยความสะดวก</h4>
+          <div class="flex flex-wrap gap-2">${highlightsHtml}</div>
+        </div>
+
+        <div>
+          <h4 class="font-semibold text-sm mb-1">รายละเอียดเพิ่มเติม</h4>
+          <p class="text-sm text-slate-600 whitespace-pre-line">${item.Description || "-"}</p>
+        </div>
+      `;
+      document.getElementById("detailModal").classList.remove("hidden");
+    }
+
+    function closeModal(event) {
+      if (event && event.target && event.target.id !== "detailModal") {
+        return;
+      }
+      document.getElementById("detailModal").classList.add("hidden");
+    }
+
+    init();
+  </script>
+</body>
+</html>
