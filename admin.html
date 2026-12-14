@@ -2033,11 +2033,20 @@
       const salePrice = Number(raw.salePrice !== undefined ? raw.salePrice : raw.Sale_Price) || 0;
 
       const lowerListing = listingType.toLowerCase();
+      const isBothListing =
+        lowerListing === "sale & rent" ||
+        lowerListing === "rent & sale" ||
+        (lowerListing.includes("sale") && lowerListing.includes("rent")) ||
+        (listingType.includes("ขาย") && listingType.includes("เช่า"));
       const canRent =
+        isBothListing ||
+        lowerListing === "rent" ||
         lowerListing.includes("rent") ||
         listingType.includes("เช่า") ||
         (!listingType && rentPrice > 0);
       const canSale =
+        isBothListing ||
+        lowerListing === "sale" ||
         lowerListing.includes("sale") ||
         listingType.includes("ขาย") ||
         (!listingType && salePrice > 0);
@@ -2322,13 +2331,17 @@
 
       const allRooms = buildRoomOptionListFromCurrentState();
 
-      let filteredRooms = allRooms.filter(r => {
-        if (!r.isAvailable) return false;
-        if (interestType === "เช่า") return r.canRent;
-        if (interestType === "ซื้อ") return r.canSale;
-        if (interestType === "ซื้อหรือเช่า") return r.canRent || r.canSale;
+      function doesRoomMatchCustomerInterest(room, interest) {
+        if (!room || !room.isAvailable) return false;
+        const normalizedInterest = String(interest || "").trim();
+        if (!normalizedInterest) return true;
+        if (normalizedInterest === "เช่า") return Boolean(room.canRent);
+        if (normalizedInterest === "ซื้อ") return Boolean(room.canSale);
+        if (normalizedInterest === "ซื้อหรือเช่า") return Boolean(room.canRent || room.canSale);
         return true;
-      });
+      }
+
+      let filteredRooms = allRooms.filter(r => doesRoomMatchCustomerInterest(r, interestType));
 
       if (hintEl) {
         if (interestType === "เช่า") {
