@@ -575,7 +575,8 @@
               <option value="ALL">ทุกความเร่งด่วน</option>
               <option value="OVERDUE">🚨 เลยกำหนดติดตาม</option>
               <option value="TODAY">⏰ ติดตามวันนี้</option>
-              <option value="UPCOMING">📅 นัดหมายล่วงหน้า / ยังไม่ระบุวัน</option>
+              <option value="UPCOMING">📅 นัดหมายล่วงหน้า</option>
+              <option value="UNSCHEDULED">⏳ ยังไม่ระบุวัน</option>
             </select>
             <select id="filterFollowUpChannel" onchange="renderFollowUpQueue()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
               <option value="ALL">ทุกช่องทางติดตาม</option>
@@ -1012,20 +1013,25 @@
       const followUpUtc = followUpDateStr ? parseDateOnlyUtc(followUpDateStr) : null;
       const todayUtc = getTodayBangkokDateOnly();
 
-      if (!followUpUtc) return null;
-
       let category = "UPCOMING";
       let priorityScore = 30;
-      const diffDays = Math.round((followUpUtc.getTime() - todayUtc.getTime()) / (24 * 60 * 60 * 1000));
-      if (diffDays < 0) {
-        category = "OVERDUE";
-        priorityScore = 1000 + Math.min(Math.abs(diffDays), 365);
-      } else if (diffDays === 0) {
-        category = "TODAY";
-        priorityScore = 500;
+      let diffDays = null;
+
+      if (followUpUtc) {
+        diffDays = Math.round((followUpUtc.getTime() - todayUtc.getTime()) / (24 * 60 * 60 * 1000));
+        if (diffDays < 0) {
+          category = "OVERDUE";
+          priorityScore = 1000 + Math.min(Math.abs(diffDays), 365);
+        } else if (diffDays === 0) {
+          category = "TODAY";
+          priorityScore = 500;
+        } else {
+          category = "UPCOMING";
+          priorityScore = Math.max(10, 200 - Math.min(diffDays, 180));
+        }
       } else {
-        category = "UPCOMING";
-        priorityScore = Math.max(10, 200 - Math.min(diffDays, 180));
+        category = "UNSCHEDULED";
+        priorityScore = 5;
       }
 
       if (pipeline === "นัดชมห้อง") {
@@ -2926,7 +2932,7 @@
         }
 
         const fu = getFollowUpUrgencyInfo(c);
-        if (fu) {
+        if (fu && fu.followUpDateStr) {
           if (fu.category === "OVERDUE") followUpOverdueCount++;
           else if (fu.category === "TODAY") followUpTodayCount++;
           else followUpUpcomingCount++;
