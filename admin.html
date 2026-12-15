@@ -2690,23 +2690,30 @@
         const isRent = listingType === "Rent" || listingType === "Sale & Rent" || listingType === "Rent & Sale";
         const isSale = listingType === "Sale" || listingType === "Sale & Rent" || listingType === "Rent & Sale";
 
-        const addToBucket = (bucket) => {
-          bucket.total++;
-          if (isRent) bucket.rent++;
-          if (isSale) bucket.sale++;
-        };
+        counts.ALL.total++;
+        if (isRent) counts.ALL.rent++;
+        if (isSale) counts.ALL.sale++;
 
-        addToBucket(counts.ALL);
-        if (status === "Available") addToBucket(counts.Available);
-        else if (status === "Booked") addToBucket(counts.Booked);
-        else if (status === "Rented" || status === "Sold") addToBucket(counts.Closed);
+        if (status === "Available") {
+          counts.Available.total++;
+          if (isRent) counts.Available.rent++;
+          if (isSale) counts.Available.sale++;
+        } else if (status === "Booked") {
+          counts.Booked.total++;
+          if (isRent) counts.Booked.rent++;
+          if (isSale) counts.Booked.sale++;
+        } else if (status === "Rented" || status === "Sold") {
+          counts.Closed.total++;
+          if (status === "Rented" && isRent) counts.Closed.rent++;
+          if (status === "Sold" && isSale) counts.Closed.sale++;
+        }
       });
 
       const setCard = (numId, subId, data) => {
         const numEl = document.getElementById(numId);
         const subEl = document.getElementById(subId);
         if (numEl) numEl.innerText = data.total;
-        if (subEl) subEl.innerText = `เช่า ${data.rent} | ขาย ${data.sale}`;
+        if (subEl) subEl.innerText = `เช่า ${data.rent} | ขาย ${data.sale} | รวม ${data.total}`;
       };
 
       setCard("statTotalRooms", "statTotalRoomsSub", counts.ALL);
