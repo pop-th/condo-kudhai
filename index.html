@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>คอนโดคัดให้ - หาห้องว่างทั้งหมด (เช่า & ซื้อ)</title>
+  <title>คอนโดคัดให้ - หาห้องว่างทั้งหมด (เช่า & ขาย)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -22,7 +22,7 @@
         <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           <a href="index.html"
             class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">
-            หาห้องว่างทั้งหมด (เช่า &amp; ซื้อ)
+            หาห้องว่างทั้งหมด (เช่า &amp; ขาย)
           </a>
           <a href="rentals.html"
             class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent transition">
@@ -42,7 +42,7 @@
 
   <section class="bg-slate-900 text-white py-8">
     <div class="max-w-7xl mx-auto px-4">
-      <h1 class="text-2xl md:text-3xl font-semibold mb-6">ค้นหาคอนโดที่ใช่ ทั้งเช่าและซื้อ</h1>
+      <h1 class="text-2xl md:text-3xl font-semibold mb-6">ค้นหาคอนโดที่ใช่ ทั้งเช่าและขาย</h1>
 
       <div class="bg-white text-slate-800 p-5 rounded-xl shadow-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="lg:col-span-2">
@@ -54,9 +54,9 @@
         <div>
           <label class="block text-xs font-medium text-slate-500 mb-1">ประเภท</label>
           <select id="filterType" onchange="applyFilters()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-            <option value="">ทั้งหมด (เช่า & ซื้อ)</option>
+            <option value="">ทั้งหมด (เช่า & ขาย)</option>
             <option value="Rent">เช่า (Rent)</option>
-            <option value="Sale">ซื้อ (Sale)</option>
+            <option value="Sale">ขาย (Sale)</option>
           </select>
         </div>
 
@@ -460,7 +460,7 @@
       const rawContact = item.Direct_contact || item.Contact_Line || "";
       const baseUrl = String(rawContact).trim() || DEFAULT_MESSENGER_URL;
       const rawMsg = isRentedForSale(item)
-        ? `สนใจซื้อห้อง (พร้อมผู้เช่า) รหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`
+        ? `สนใจห้องขาย (พร้อมผู้เช่า) รหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`
         : `สนใจห้องรหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`;
       const msg = encodeURIComponent(rawMsg);
       const separator = baseUrl.includes("?") ? "&" : "?";
@@ -634,7 +634,7 @@
       }
 
       const ctaLabel = rentedSale
-        ? "💬 สนใจซื้อห้องนี้ (พร้อมผู้เช่า) ทักแชท Facebook"
+        ? "💬 สนใจห้องขายนี้ (พร้อมผู้เช่า) ทักแชท Facebook"
         : "💬 สนใจห้องนี้ ทักแชท Facebook";
 
       document.getElementById("modalContent").innerHTML = `
