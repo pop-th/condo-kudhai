@@ -2702,7 +2702,8 @@
 
         if (isSale && status !== "Sold") {
           counts.Available.sale++;
-        } else if (status === "Booked") {
+        } 
+        if (status === "Booked") {
           counts.Booked.total++;
           if (isRent) counts.Booked.rent++;
           if (isSale) counts.Booked.sale++;
