@@ -5011,6 +5011,46 @@
       }
     }
 
+    async function deleteSystemUser(targetUsername) {
+    if (!isAdminRole()) return;
+    if (!ensureActiveSession()) return;
+    const uname = String(targetUsername || "").trim();
+    if (!uname) return;
+    if (uname.toLowerCase() === String(sessionUsername || "").trim().toLowerCase()) {
+      return alert("ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้");
+    }
+    if (!confirm(`ยืนยันลบบัญชีผู้ใช้ "${uname}" ออกจากระบบอย่างถาวรใช่หรือไม่?`)) return;
+
+    try {
+      setDbConnectionStatus("connecting");
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "deleteSystemUser",
+          adminUsername: sessionUsername,
+          sessionToken: sessionToken,
+          targetUsername: uname
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+      const result = await res.json();
+      if (handleSessionInvalidResponse(result)) return;
+
+      if (result.status === "success") {
+        setDbConnectionStatus("connected");
+        alert(result.message || "ลบบัญชีผู้ใช้เรียบร้อยแล้ว");
+        await loadAdminSecurityData();
+      } else {
+        setDbConnectionStatus("connected");
+        alert(result.message || "ลบบัญชีผู้ใช้ไม่สำเร็จ");
+      }
+    } catch (err) {
+      setDbConnectionStatus("error");
+      alert("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+    }
+  }
+
+
     function renderSystemUsersList() {
       const container = document.getElementById("systemUsersListContainer");
       if (!container) return;
@@ -5058,9 +5098,15 @@
                 ${roleBtnText}
               </button>
               <button type="button" onclick="forceLogoutSystemUser('${escapeHtml(uname)}')"
-                class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">
+                class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">
                 ⚡ เตะออกจากระบบ
               </button>
+              <button type="button"
+                onclick="deleteSystemUser('${escapeHtml(uname)}')"
+                ${isSelf ? "disabled" : ""}
+                class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                🗑️ ลบผู้ใช้
+              </button>              
             </div>
           </div>
         `;
