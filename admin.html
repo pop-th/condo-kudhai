@@ -38,8 +38,8 @@
   <section id="loginSection" class="max-w-md mx-auto px-4 mt-16">
     <form id="loginForm" class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 space-y-4">
       <div>
-        <h2 class="text-lg font-bold text-slate-800">เข้าสู่ระบบแอดมิน</h2>
-        <p class="text-xs text-slate-500 mt-1">กรอกชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งานระบบ</p>
+        <h2 class="text-lg font-bold text-slate-800">เข้าสู่ระบบ</h2>
+        <p class="text-xs text-slate-500 mt-1">กรอกชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งาน</p>
       </div>
 
       <div>
@@ -69,8 +69,8 @@
     <section id="changePasswordPanel" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-amber-200 space-y-4">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="text-base font-bold text-slate-800">🔑 เปลี่ยนรหัสผ่านส่วนตัว</h2>
-          <p class="text-xs text-slate-500 mt-0.5">รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร และประกอบด้วยตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ</p>
+          <h2 class="text-base font-bold text-slate-800">🔑 เปลี่ยนรหัสผ่าน</h2>
+          <p class="text-xs text-slate-500 mt-0.5">รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร ประกอบด้วยตัวพิมพ์เล็ก ตัวพิมพ์ใหญ่ ตัวเลข และอักขระพิเศษ</p>
         </div>
         <button type="button" onclick="toggleChangePasswordPanel(false)" class="text-xs text-slate-500 hover:text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">ปิด</button>
       </div>
@@ -114,7 +114,7 @@
         <button type="button" id="tabCustomersBtn" onclick="switchTab('customers')" class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-600 border">👥 รายชื่อลูกค้าทั้งหมด</button>
         <button type="button" id="tabFollowUpBtn" onclick="switchTab('followUp')" class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-600 border">⏰ ติดตามลูกค้า</button>
         <button type="button" id="tabAgentsBtn" onclick="switchTab('agents')" class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-600 border">🤝 Agent &amp; ประวัติดีล</button>
-        <button type="button" id="tabSecurityBtn" onclick="switchTab('security')" class="hidden px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-600 border">🛡️ ADMIN</button>
+        <button type="button" id="tabSecurityBtn" onclick="switchTab('security')" class="hidden px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-600 border">🛡️ สิทธิ์ &amp; ประวัติเข้าใช้</button>
       </div>
       <div id="lastSyncedText" class="text-xs text-slate-500">
         🕒 ข้อมูลอัปเดตล่าสุด: -
@@ -410,7 +410,7 @@
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
             <label class="block text-xs font-medium text-slate-500">
-              ผูกกับห้องใน Stock <span id="roomFilterHint" class="text-blue-600 font-normal">(กรองเฉพาะห้องว่างตามความต้องการ)</span>
+              ผูกกับรหัสห้องใน Stock <span id="roomFilterHint" class="text-blue-600 font-normal">(กรองเฉพาะห้องว่างตามความต้องการ)</span>
             </label>
             <button type="button" id="unbindRoomBtn" onclick="clearCustomerRoomBinding()"
               class="hidden text-[11px] text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded font-medium transition">
@@ -421,7 +421,7 @@
           <div id="roomBindingWarning" class="hidden mt-1.5 text-xs p-2.5 rounded-lg border"></div>
           <label class="mt-2 flex items-start gap-2 text-xs text-slate-600 cursor-pointer select-none">
             <input type="checkbox" id="syncRoomStatusCheckbox" checked onchange="checkDuplicateRoomBinding()" class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-            <span>ซิงก์สถานะอัตโนมัติ</span>
+            <span>ซิงก์สถานะห้องอัตโนมัติ</span>
           </label>
         </div>
         <div>
@@ -431,12 +431,12 @@
         </div>
       </div>
 
-      <!-- กล่องแหล่งที่มาดีลและ Agent (แสดงเมื่อเลือก ปิดเช่า หรือ ปิดขาย) -->
+      <!-- กล่องแหล่งที่มาดีลและ Agent นอก (แสดงเมื่อเลือก ปิดเช่า หรือ ปิดขาย) -->
       <div id="dealSourceBox" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-bold text-emerald-900">🤝 แหล่งที่มาการปิดดีล &amp; ข้อมูล Agent</h3>
-            <p class="text-[11px] text-emerald-700 mt-0.5">เลือกว่าปิดดีลตรงเอง หรือปิดดีลผ่าน Agent (บันทึกผลงานแยกอัตโนมัติ)</p>
+            <p class="text-[11px] text-emerald-700 mt-0.5">เลือกว่าปิดดีลตรงเอง หรือปิดดีลผ่าน Agent นอก (บันทึกผลงานแยกอัตโนมัติ)</p>
           </div>
           <span id="dealSourceModeTag" class="text-[11px] bg-white text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium"></span>
         </div>
@@ -447,14 +447,14 @@
             <select id="Deal_Source" onchange="onDealSourceChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
           </div>
           <div id="agentSelectWrapper" class="hidden">
-            <label class="block text-xs font-medium text-slate-600 mb-1">เลือก Agent <span class="text-rose-600 font-semibold">*</span></label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">เลือก Agent นอก <span class="text-rose-600 font-semibold">*</span></label>
             <select id="Agent_Select" onchange="onAgentSelectChange()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
           </div>
         </div>
 
         <div id="newAgentFields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-emerald-200/80">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ Agentใหม่ <span class="text-rose-600 font-semibold">*</span></label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ Agent นอกใหม่ <span class="text-rose-600 font-semibold">*</span></label>
             <input type="text" id="New_Agent_Name" placeholder="เช่น คุณเอ (Agent อิสระ)"
               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
           </div>
@@ -652,7 +652,7 @@
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
           <div class="flex items-center gap-2">
-            <h2 class="font-semibold text-base">รายการติดตามลูกค้า</h2>
+            <h2 class="font-semibold text-base">คิวติดตามลูกค้าเรียงตามความเร่งด่วน</h2>
             <span id="followUpCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
             <button type="button" onclick="loadCustomersData()" class="text-xs text-blue-600 hover:underline">🔄 รีเฟรชคิวติดตาม</button>
           </div>
@@ -700,32 +700,32 @@
       <!-- การ์ดสรุปผลงานปิดดีล -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="text-xs text-slate-500">🤝 Agent ในระบบ</div>
+          <div class="text-xs text-slate-500">🤝 Agent นอกในระบบ</div>
           <div id="statTotalAgents" class="text-2xl font-bold text-slate-800 mt-1">0</div>
           <div id="statActiveAgentsSub" class="text-[11px] text-slate-400 mt-0.5">ใช้งานอยู่ 0 ราย</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
           <div class="text-xs text-slate-500">🏢 ดีลเช่าทั้งหมด (Active)</div>
           <div id="statRentDealsTotal" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
-          <div id="statRentDealsSplit" class="text-[11px] text-slate-400 mt-0.5">เช่าตรง 0 | Agent 0</div>
+          <div id="statRentDealsSplit" class="text-[11px] text-slate-400 mt-0.5">เช่าตรง 0 | Agent นอก 0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-teal-200 shadow-sm">
           <div class="text-xs text-slate-500">🏷️ ดีลขายทั้งหมด (Active)</div>
           <div id="statSaleDealsTotal" class="text-2xl font-bold text-teal-600 mt-1">0</div>
-          <div id="statSaleDealsSplit" class="text-[11px] text-slate-400 mt-0.5">ขายตรง 0 | Agent 0</div>
+          <div id="statSaleDealsSplit" class="text-[11px] text-slate-400 mt-0.5">ขายตรง 0 | Agent นอก 0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm">
-          <div class="text-xs text-slate-500">🏆 ผลงานผ่าน Agent</div>
+          <div class="text-xs text-slate-500">🏆 ผลงานผ่าน Agent นอก</div>
           <div id="statExternalAgentDeals" class="text-2xl font-bold text-indigo-600 mt-1">0</div>
           <div id="statExternalAgentValue" class="text-[11px] text-slate-400 mt-0.5">เช่า 0 | ขาย 0</div>
         </div>
       </div>
 
-      <!-- ฟอร์มเพิ่ม / แก้ไขข้อมูล Agent -->
+      <!-- ฟอร์มเพิ่ม / แก้ไขข้อมูล Agent นอก -->
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h2 id="agentFormTitle" class="font-semibold text-base text-slate-800">➕ เพิ่มรายชื่อ Agent</h2>
+            <h2 id="agentFormTitle" class="font-semibold text-base text-slate-800">➕ เพิ่มรายชื่อ Agent นอก</h2>
             <p class="text-xs text-slate-500">บันทึกฐานข้อมูล Agent ภายนอกที่ร่วมปิดดีลเช่าหรือขาย เพื่อติดตามผลงานย้อนหลัง</p>
           </div>
           <button type="button" id="cancelEditAgentBtn" onclick="cancelEditAgentMode()" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg">
@@ -763,11 +763,11 @@
         <div id="agentFormMsg" class="hidden text-xs p-2.5 rounded-lg"></div>
       </div>
 
-      <!-- รายชื่อ Agent + สรุปผลงานรายคน -->
+      <!-- รายชื่อ Agent นอก + สรุปผลงานรายคน -->
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
           <div class="flex items-center gap-2">
-            <h2 class="font-semibold text-base">รายชื่อ Agent และผลงานปิดดีล</h2>
+            <h2 class="font-semibold text-base">รายชื่อ Agent นอกและผลงานปิดดีล</h2>
             <span id="agentsCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 ราย</span>
           </div>
           <div class="flex items-center gap-2">
@@ -783,7 +783,7 @@
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
           <div class="flex items-center gap-2">
-            <h2 class="font-semibold text-base">📜 ประวัติการปิดดีลเช่าและขาย</h2>
+            <h2 class="font-semibold text-base">📜 ประวัติการปิดดีลเช่าและขาย (Rental_Deals)</h2>
             <span id="dealsHistoryCountBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">0 รายการ</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -797,7 +797,7 @@
             <select id="filterDealSource" onchange="renderDealsHistoryList()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
               <option value="ALL">ทุกแหล่งที่มา</option>
               <option value="DIRECT">เช่าตรง / ขายตรง</option>
-              <option value="Agent">Agent</option>
+              <option value="Agent นอก">Agent นอก</option>
             </select>
           </div>
         </div>
@@ -810,7 +810,7 @@
       <!-- เพิ่มบัญชีผู้ใช้งานใหม่ -->
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
         <div>
-          <h2 class="font-semibold text-base text-slate-800">👤 สร้างบัญชีผู้ใช้งาน (admin / user)</h2>
+          <h2 class="font-semibold text-base text-slate-800">👤 สร้างบัญชีผู้ใช้งานระบบ (admin / user)</h2>
           <p class="text-xs text-slate-500 mt-0.5">ตำแหน่ง <strong>admin</strong> มีสิทธิ์ลบข้อมูลและจัดการบัญชีผู้ใช้ ส่วนตำแหน่ง <strong>user</strong> สามารถเพิ่มและแก้ไขข้อมูลได้เท่านั้น</p>
         </div>
 
@@ -1081,6 +1081,24 @@
       };
     }
 
+    async function fetchClientIpAddress(timeoutMs = 1500) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const res = await fetch("https://api.ipify.org?format=json", {
+          signal: controller ? controller.signal : undefined
+        });
+        if (!res.ok) return "-";
+        const data = await res.json();
+        const ip = String(data && data.ip ? data.ip : "").trim();
+        return ip || "-";
+      } catch (e) {
+        return "-";
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     function handleSessionInvalidResponse(result) {
       if (result && result.code === "SESSION_INVALID") {
         alert(result.message || "เซสชันหมดอายุหรือถูกผู้ดูแลระบบเตะออกจากระบบ กรุณาเข้าสู่ระบบใหม่");
@@ -1283,7 +1301,7 @@
     function isExternalAgentClosedDeal() {
       const pipelineStatus = normalizePipelineValue(document.getElementById("Pipeline_Status")?.value || "");
       const dealSource = String(document.getElementById("Deal_Source")?.value || "").trim();
-      return isClosedDealStatus(pipelineStatus) && dealSource === "Agent";
+      return isClosedDealStatus(pipelineStatus) && dealSource === "Agent นอก";
     }
 
     function syncCustomerRequiredState() {
@@ -1304,7 +1322,7 @@
         if (!el) return;
         if (exempt) {
           el.className = "text-emerald-700 font-normal text-[11px]";
-          el.innerText = "(ไม่บังคับเมื่อปิดดีลผ่าน Agent)";
+          el.innerText = "(ไม่บังคับเมื่อปิดดีลผ่าน Agent นอก)";
         } else {
           el.className = "text-rose-600 font-semibold";
           el.innerText = "*";
@@ -1387,7 +1405,7 @@
       }
 
       selectEl.innerHTML =
-        `<option value="">-- เลือก Agent ในระบบ --</option>` +
+        `<option value="">-- เลือก Agent นอกในระบบ --</option>` +
         listToShow.map(a => {
           const id = String(a.Agent_ID || "").trim();
           const name = String(a.Agent_Name || "").trim();
@@ -1396,7 +1414,7 @@
           const label = `${id} - ${name}${agency ? ` (${agency})` : ""}${contact ? ` | ${contact}` : ""}`;
           return `<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`;
         }).join("") +
-        `<option value="__NEW__">➕ เพิ่ม Agent รายใหม่...</option>`;
+        `<option value="__NEW__">➕ เพิ่ม Agent นอกรายใหม่...</option>`;
 
       if (selectedAgentId) {
         selectEl.value = selectedAgentId;
@@ -1431,11 +1449,11 @@
       const currentVal = preferredSource || sourceSelect.value || directLabel;
       sourceSelect.innerHTML = `
         <option value="${directLabel}">${directLabel}</option>
-        <option value="Agent">Agent</option>
+        <option value="Agent นอก">Agent นอก</option>
       `;
 
-      if (currentVal === "Agent") {
-        sourceSelect.value = "Agent";
+      if (currentVal === "Agent นอก") {
+        sourceSelect.value = "Agent นอก";
       } else {
         sourceSelect.value = directLabel;
       }
@@ -1451,7 +1469,7 @@
       const newAgentFields = document.getElementById("newAgentFields");
       if (!agentWrapper || !newAgentFields) return;
 
-      const isExternal = sourceVal === "Agent";
+      const isExternal = sourceVal === "Agent นอก";
       agentWrapper.classList.toggle("hidden", !isExternal);
       if (!isExternal) {
         newAgentFields.classList.add("hidden");
@@ -1467,7 +1485,7 @@
       const newAgentFields = document.getElementById("newAgentFields");
       if (!newAgentFields) return;
 
-      const showNewFields = sourceVal === "Agent" && agentSelectVal === "__NEW__";
+      const showNewFields = sourceVal === "Agent นอก" && agentSelectVal === "__NEW__";
       newAgentFields.classList.toggle("hidden", !showNewFields);
     }
 
@@ -1987,13 +2005,15 @@
       setDbConnectionStatus("connecting");
 
       try {
+        const devInfo = detectClientDeviceInfo();
+        devInfo.ipAddress = await fetchClientIpAddress(1500);
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
             action: "verifyPassword",
             adminUsername: user,
             adminPassword: pwd,
-            deviceInfo: detectClientDeviceInfo()
+            deviceInfo: devInfo
           })
         });
         if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
@@ -2754,11 +2774,11 @@
 
         let sourceTagHtml = "";
         if (rentalSrc) {
-          const rLabel = rentalSrc === "Agent" && item.Agent_Name ? `เช่า: ${item.Agent_Name}` : `เช่า: ${rentalSrc}`;
+          const rLabel = rentalSrc === "Agent นอก" && item.Agent_Name ? `เช่า: ${item.Agent_Name}` : `เช่า: ${rentalSrc}`;
           sourceTagHtml += `<span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded-full font-medium">🤝 ${escapeHtml(rLabel)}</span>`;
         }
         if (saleSrc) {
-          const sLabel = saleSrc === "Agent" && item.Sale_Agent_Name ? `ขาย: ${item.Sale_Agent_Name}` : `ขาย: ${saleSrc}`;
+          const sLabel = saleSrc === "Agent นอก" && item.Sale_Agent_Name ? `ขาย: ${item.Sale_Agent_Name}` : `ขาย: ${saleSrc}`;
           sourceTagHtml += `<span class="bg-teal-100 text-teal-800 text-[11px] px-2 py-0.5 rounded-full font-medium">🏷️ ${escapeHtml(sLabel)}</span>`;
         }
 
@@ -3409,7 +3429,7 @@
         }
       }
 
-      roomSelect.innerHTML = `<option value="">-- เลือกภายหลัง -- (${filteredRooms.length} ห้องที่ตรงเงื่อนไข)</option>` +
+      roomSelect.innerHTML = `<option value="">-- ยังไม่ผูกห้อง / เลือกภายหลัง (${filteredRooms.length} ห้องที่ตรงเงื่อนไข) --</option>` +
         filteredRooms.map(r => {
           const priceNote = r.rentPrice || r.salePrice
             ? ` | เช่า ${Number(r.rentPrice || 0).toLocaleString()} / ขาย ${Number(r.salePrice || 0).toLocaleString()}`
@@ -4150,15 +4170,15 @@
 
       if (isClosedDealStatus(pipelineStatus)) {
         const dealSrc = String(document.getElementById("Deal_Source")?.value || "").trim();
-        if (dealSrc === "Agent") {
+        if (dealSrc === "Agent นอก") {
           const agSelect = String(document.getElementById("Agent_Select")?.value || "").trim();
           if (!agSelect) {
-            showCustomerStatus("❌ กรุณาเลือก Agent หรือเลือกเพิ่ม Agent รายใหม่", true, false);
+            showCustomerStatus("❌ กรุณาเลือก Agent นอก หรือเลือกเพิ่ม Agent รายใหม่", true, false);
             document.getElementById("Agent_Select").focus();
             return false;
           }
           if (agSelect === "__NEW__" && !String(document.getElementById("New_Agent_Name")?.value || "").trim()) {
-            showCustomerStatus("❌ กรุณาระบุชื่อ Agentรายใหม่", true, false);
+            showCustomerStatus("❌ กรุณาระบุชื่อ Agent นอกรายใหม่", true, false);
             document.getElementById("New_Agent_Name").focus();
             return false;
           }
@@ -4235,7 +4255,7 @@
 
         if (isClosedDealStatus(pipelineStatusVal)) {
           dealSourceVal = String(document.getElementById("Deal_Source")?.value || "").trim();
-          if (dealSourceVal === "Agent") {
+          if (dealSourceVal === "Agent นอก") {
             const agSel = String(document.getElementById("Agent_Select")?.value || "").trim();
             if (agSel === "__NEW__") {
               agentNameVal = String(document.getElementById("New_Agent_Name")?.value || "").trim();
@@ -4463,7 +4483,7 @@
         const docCount = parseMediaUrls(c.Documents).length;
 
         const sourceBadge = c.Deal_Source
-          ? `<span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded-full font-medium">${escapeHtml(c.Deal_Source === "Agent" && c.Agent_Name ? `Agent: ${c.Agent_Name}` : c.Deal_Source)}</span>`
+          ? `<span class="bg-indigo-100 text-indigo-800 text-[11px] px-2 py-0.5 rounded-full font-medium">${escapeHtml(c.Deal_Source === "Agent นอก" && c.Agent_Name ? `Agent: ${c.Agent_Name}` : c.Deal_Source)}</span>`
           : "";
 
         return `
@@ -4542,7 +4562,7 @@
       const idEl = document.getElementById("editAgentId");
       if (idEl) idEl.value = "";
       const titleEl = document.getElementById("agentFormTitle");
-      if (titleEl) titleEl.innerText = "➕ เพิ่มรายชื่อ Agent";
+      if (titleEl) titleEl.innerText = "➕ เพิ่มรายชื่อ Agent นอก";
       const btnEl = document.getElementById("submitAgentBtn");
       if (btnEl) btnEl.innerText = "บันทึก Agent";
       const cancelBtn = document.getElementById("cancelEditAgentBtn");
@@ -4654,11 +4674,11 @@
       const rentDeals = activeDeals.filter(d => String(d.Deal_Type || "").trim() === "Rent");
       const saleDeals = activeDeals.filter(d => String(d.Deal_Type || "").trim() === "Sale");
 
-      const directRentCount = rentDeals.filter(d => String(d.Deal_Source || "").trim() !== "Agent").length;
-      const extRentCount = rentDeals.filter(d => String(d.Deal_Source || "").trim() === "Agent").length;
+      const directRentCount = rentDeals.filter(d => String(d.Deal_Source || "").trim() !== "Agent นอก").length;
+      const extRentCount = rentDeals.filter(d => String(d.Deal_Source || "").trim() === "Agent นอก").length;
 
-      const directSaleCount = saleDeals.filter(d => String(d.Deal_Source || "").trim() !== "Agent").length;
-      const extSaleCount = saleDeals.filter(d => String(d.Deal_Source || "").trim() === "Agent").length;
+      const directSaleCount = saleDeals.filter(d => String(d.Deal_Source || "").trim() !== "Agent นอก").length;
+      const extSaleCount = saleDeals.filter(d => String(d.Deal_Source || "").trim() === "Agent นอก").length;
 
       const activeAgentsCount = (allAgents || []).filter(a => String(a.Status || "Active").trim() === "Active").length;
 
@@ -4666,10 +4686,10 @@
       document.getElementById("statActiveAgentsSub").innerText = `ใช้งานอยู่ ${activeAgentsCount} ราย`;
 
       document.getElementById("statRentDealsTotal").innerText = rentDeals.length;
-      document.getElementById("statRentDealsSplit").innerText = `เช่าตรง ${directRentCount} | Agent ${extRentCount}`;
+      document.getElementById("statRentDealsSplit").innerText = `เช่าตรง ${directRentCount} | Agent นอก ${extRentCount}`;
 
       document.getElementById("statSaleDealsTotal").innerText = saleDeals.length;
-      document.getElementById("statSaleDealsSplit").innerText = `ขายตรง ${directSaleCount} | Agent ${extSaleCount}`;
+      document.getElementById("statSaleDealsSplit").innerText = `ขายตรง ${directSaleCount} | Agent นอก ${extSaleCount}`;
 
       document.getElementById("statExternalAgentDeals").innerText = extRentCount + extSaleCount;
       document.getElementById("statExternalAgentValue").innerText = `เช่า ${extRentCount} | ขาย ${extSaleCount}`;
@@ -4688,7 +4708,7 @@
 
       const statsByAgent = new Map();
       activeDeals.forEach(d => {
-        if (String(d.Deal_Source || "").trim() !== "Agent") return;
+        if (String(d.Deal_Source || "").trim() !== "Agent นอก") return;
         const key = String(d.Agent_ID || "").trim() || `NAME:${String(d.Agent_Name || "").trim()}`;
         if (!key || key === "NAME:") return;
         if (!statsByAgent.has(key)) {
@@ -4715,7 +4735,7 @@
       if (badge) badge.innerText = `${filtered.length} ราย`;
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-6 text-slate-400">ยังไม่มีรายชื่อ Agentในระบบ</div>`;
+        container.innerHTML = `<div class="text-center py-6 text-slate-400">ยังไม่มีรายชื่อ Agent นอกในระบบ</div>`;
         return;
       }
 
@@ -4767,8 +4787,8 @@
         if (fType !== "ALL" && String(d.Deal_Type || "").trim() !== fType) return false;
         if (fSource !== "ALL") {
           const src = String(d.Deal_Source || "").trim();
-          if (fSource === "Agent" && src !== "Agent") return false;
-          if (fSource === "DIRECT" && src === "Agent") return false;
+          if (fSource === "Agent นอก" && src !== "Agent นอก") return false;
+          if (fSource === "DIRECT" && src === "Agent นอก") return false;
         }
         if (!q) return true;
         const hay = [
@@ -4803,8 +4823,8 @@
           ? `<span class="bg-emerald-100 text-emerald-800 text-[11px] px-2 py-0.5 rounded-full font-medium">Active</span>`
           : `<span class="bg-slate-200 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-medium">${escapeHtml(d.Deal_Status || "Inactive")}</span>`;
 
-        const sourceText = String(d.Deal_Source || "").trim() === "Agent"
-          ? `Agent: ${d.Agent_Name || "-"} (${d.Agent_ID || "-"})`
+        const sourceText = String(d.Deal_Source || "").trim() === "Agent นอก"
+          ? `Agent นอก: ${d.Agent_Name || "-"} (${d.Agent_ID || "-"})`
           : (d.Deal_Source || (isRent ? "เช่าตรง" : "ขายตรง"));
 
         const priceVal = Number(d.Deal_Price || 0);
@@ -4903,7 +4923,7 @@
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
-            action: "createAdminUser",
+            action: "addSystemUser",
             adminUsername: sessionUsername,
             sessionToken: sessionToken,
             newUsername: username,
@@ -4936,17 +4956,18 @@
     async function updateSystemUserRole(targetUsername, nextRole) {
       if (!isAdminRole()) return;
       if (!ensureActiveSession()) return;
-      if (!confirm(`ยืนยันเปลี่ยนสิทธิ์ของบัญชี ${targetUsername} เป็น "${nextRole}" ใช่หรือไม่?`)) return;
+      const roleLabel = nextRole === "admin" ? "admin" : "user";
+      if (!confirm(`ยืนยันเปลี่ยนสิทธิ์ของบัญชี ${targetUsername} เป็น "${roleLabel}" ใช่หรือไม่?`)) return;
 
       try {
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
-            action: "updateUserRole",
+            action: "updateSystemUser",
             adminUsername: sessionUsername,
             sessionToken: sessionToken,
             targetUsername: targetUsername,
-            role: nextRole
+            role: roleLabel
           })
         });
         const result = await res.json();
@@ -4971,7 +4992,7 @@
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({
-            action: "forceLogoutUser",
+            action: "kickUserSession",
             adminUsername: sessionUsername,
             sessionToken: sessionToken,
             targetUsername: targetUsername
@@ -5003,8 +5024,15 @@
         const uname = String(u.Username || "").trim();
         const r = String(u.Role || "user").trim().toLowerCase() === "admin" ? "admin" : "user";
         const isSelf = uname.toLowerCase() === String(sessionUsername || "").trim().toLowerCase();
-        const hasSession = Boolean(u.HasActiveSession);
+        const hasSession = Boolean(u.Has_Active_Session ?? u.HasActiveSession);
         const lastLoginText = formatAuditDateTime(u.Last_Login_At) || "-";
+        const lastDeviceText = String(u.Last_Device || "-").trim() || "-";
+        const lastIpText = String(u.Last_IP || "-").trim() || "-";
+        const nextRole = r === "admin" ? "user" : "admin";
+        const roleBtnText = r === "admin" ? "⬇️ ปรับเป็น User" : "⬆️ ปรับเป็น Admin";
+        const roleBtnClass = r === "admin"
+          ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300"
+          : "bg-indigo-600 hover:bg-indigo-700 text-white";
 
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border rounded-xl bg-slate-50">
@@ -5019,15 +5047,16 @@
                 ${isSelf ? `<span class="bg-amber-100 text-amber-800 text-[11px] px-2 py-0.5 rounded-full">บัญชีปัจจุบัน</span>` : ""}
               </div>
               <div class="text-xs text-slate-500 mt-1">
-                เข้าใช้ล่าสุด: ${escapeHtml(lastLoginText)} | อุปกรณ์: ${escapeHtml(u.Last_Device || "-")}
+                เข้าใช้ล่าสุด: ${escapeHtml(lastLoginText)} | อุปกรณ์: ${escapeHtml(lastDeviceText)} | IP: ${escapeHtml(lastIpText)}
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select onchange="updateSystemUserRole('${escapeHtml(uname)}', this.value)" ${isSelf ? "disabled" : ""}
-                class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white disabled:opacity-50">
-                <option value="user" ${r === "user" ? "selected" : ""}>user</option>
-                <option value="admin" ${r === "admin" ? "selected" : ""}>admin</option>
-              </select>
+              <button type="button"
+                onclick="updateSystemUserRole('${escapeHtml(uname)}', '${nextRole}')"
+                ${isSelf ? "disabled" : ""}
+                class="${roleBtnClass} text-xs px-3 py-1.5 rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                ${roleBtnText}
+              </button>
               <button type="button" onclick="forceLogoutSystemUser('${escapeHtml(uname)}')"
                 class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium">
                 ⚡ เตะออกจากระบบ
@@ -5046,7 +5075,8 @@
       const q = (document.getElementById("searchLoginLogsInput")?.value || "").trim().toLowerCase();
       const filtered = (securityLoginLogs || []).filter(log => {
         if (!q) return true;
-        const hay = [log.Username, log.Role, log.Device_Info, log.Event_Type, log.Status]
+        const devJoined = log.Device_Info || [log.Device_Type, log.OS_Browser].filter(Boolean).join(" • ");
+        const hay = [log.Username, log.Display_Name, log.Role, devJoined, log.IP_Address, log.Event_Type, log.Status]
           .map(v => String(v || "").toLowerCase()).join(" ");
         return hay.includes(q);
       });
@@ -5060,7 +5090,10 @@
 
       container.innerHTML = filtered.slice(0, 100).map(log => {
         const timeStr = formatAuditDateTime(log.Timestamp) || "-";
-        const ok = String(log.Status || "").toLowerCase() === "success";
+        const st = String(log.Status || "-").trim();
+        const ok = /success/i.test(st);
+        const devText = log.Device_Info || [log.Device_Type, log.OS_Browser, log.Screen_Size].filter(v => v && v !== "-").join(" • ") || "-";
+        const ipText = String(log.IP_Address || "-").trim() || "-";
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 border rounded-xl bg-slate-50">
             <div class="flex flex-wrap items-center gap-2">
@@ -5068,10 +5101,10 @@
               <span class="font-semibold text-slate-800">${escapeHtml(log.Username || "-")}</span>
               <span class="bg-slate-200 text-slate-700 text-[10px] px-2 py-0.5 rounded-full">${escapeHtml(log.Role || "-")}</span>
               <span class="${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"} text-[10px] px-2 py-0.5 rounded-full font-medium">
-                ${escapeHtml(log.Event_Type || "LOGIN")} • ${escapeHtml(log.Status || "-")}
+                ${escapeHtml(log.Event_Type || "LOGIN")} • ${escapeHtml(st)}
               </span>
             </div>
-            <div class="text-[11px] text-slate-500">${escapeHtml(log.Device_Info || "-")}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(devText)} | IP: ${escapeHtml(ipText)}</div>
           </div>
         `;
       }).join("");
