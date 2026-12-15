@@ -238,6 +238,56 @@
       return 0;
     }
 
+    function isRentedForSale(item) {
+      const status = String(item.Status || "").trim();
+      const listingType = String(item.Listing_Type || "").trim();
+      const salePrice = Number(item.Sale_Price) || 0;
+      return status === "Rented" && listingType.includes("Sale") && salePrice > 0;
+    }
+
+    function getContractDaysLeft(item) {
+      if (item.Contract_Days_Left !== null && item.Contract_Days_Left !== undefined && item.Contract_Days_Left !== "") {
+        const num = Number(item.Contract_Days_Left);
+        if (!isNaN(num)) return num;
+      }
+
+      const endStr = String(item.Contract_End || "").trim();
+      const match = endStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return null;
+
+      const endUtc = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      const now = new Date();
+      const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.ceil((endUtc - todayUtc) / 86400000);
+    }
+
+    function formatThaiDateShort(dateStr) {
+      const match = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return "";
+      const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+      const day = Number(match[3]);
+      const month = months[Number(match[2]) - 1] || match[2];
+      const yearBe = Number(match[1]) + 543;
+      return `${day} ${month} ${yearBe}`;
+    }
+
+    function getRentedSaleContractInfo(item) {
+      const days = getContractDaysLeft(item);
+      const endFormatted = formatThaiDateShort(item.Contract_End);
+      if (days !== null && days > 0) {
+        return {
+          badgeText: `สัญญาเช่าเหลืออีก ${days} วัน`,
+          detailText: endFormatted ? `เหลืออีก ${days} วัน (ครบสัญญา ${endFormatted})` : `เหลืออีก ${days} วัน`,
+          days: days
+        };
+      }
+      return {
+        badgeText: "มีผู้เช่าอยู่ (ขายพร้อมสัญญาเช่า)",
+        detailText: "อยู่ระหว่างสัญญาเช่าปัจจุบัน",
+        days: null
+      };
+    }
+
     async function init() {
       setConnectionStatus("connecting");
       try {
@@ -309,6 +359,17 @@
       const sort = document.getElementById("sortOrder").value;
 
       let filtered = allCondos.filter(item => {
+        const rentedSale = isRentedForSale(item);
+        const status = String(item.Status || "").trim();
+
+        if (status === "Rented" && !rentedSale) {
+          return false;
+        }
+
+        if (type === "Rent" && status === "Rented") {
+          return false;
+        }
+
         const matchKeyword = !keyword ||
           String(item.Project_Name || "").toLowerCase().includes(keyword) ||
           String(item.ID || "").toLowerCase().includes(keyword) ||
@@ -323,9 +384,16 @@
 
         let matchPrice = true;
         if (!isNaN(maxPrice) && maxPrice > 0) {
-          if (type === "Rent") matchPrice = Number(item.Rent_Price) > 0 && Number(item.Rent_Price) <= maxPrice;
-          else if (type === "Sale") matchPrice = Number(item.Sale_Price) > 0 && Number(item.Sale_Price) <= maxPrice;
-          else matchPrice = (Number(item.Rent_Price) > 0 && Number(item.Rent_Price) <= maxPrice) || (Number(item.Sale_Price) > 0 && Number(item.Sale_Price) <= maxPrice);
+          if (rentedSale) {
+            matchPrice = Number(item.Sale_Price) > 0 && Number(item.Sale_Price) <= maxPrice;
+          } else if (type === "Rent") {
+            matchPrice = Number(item.Rent_Price) > 0 && Number(item.Rent_Price) <= maxPrice;
+          } else if (type === "Sale") {
+            matchPrice = Number(item.Sale_Price) > 0 && Number(item.Sale_Price) <= maxPrice;
+          } else {
+            matchPrice = (Number(item.Rent_Price) > 0 && Number(item.Rent_Price) <= maxPrice) ||
+                         (Number(item.Sale_Price) > 0 && Number(item.Sale_Price) <= maxPrice);
+          }
         }
 
         return matchKeyword && matchType && matchPet && matchZone && matchLine && matchStation && matchRoomType && matchPrice;
@@ -338,8 +406,20 @@
           return (Number(b._rowIndex) || 0) - (Number(a._rowIndex) || 0);
         });
       }
-      if (sort === "rent_asc") filtered.sort((a, b) => (Number(a.Rent_Price) || 99999999) - (Number(b.Rent_Price) || 99999999));
-      if (sort === "rent_desc") filtered.sort((a, b) => (Number(b.Rent_Price) || 0) - (Number(a.Rent_Price) || 0));
+      if (sort === "rent_asc") {
+        filtered.sort((a, b) => {
+          const aRent = isRentedForSale(a) ? 99999999 : (Number(a.Rent_Price) || 99999999);
+          const bRent = isRentedForSale(b) ? 99999999 : (Number(b.Rent_Price) || 99999999);
+          return aRent - bRent;
+        });
+      }
+      if (sort === "rent_desc") {
+        filtered.sort((a, b) => {
+          const aRent = isRentedForSale(a) ? 0 : (Number(a.Rent_Price) || 0);
+          const bRent = isRentedForSale(b) ? 0 : (Number(b.Rent_Price) || 0);
+          return bRent - aRent;
+        });
+      }
       if (sort === "sale_asc") filtered.sort((a, b) => (Number(a.Sale_Price) || 999999999) - (Number(b.Sale_Price) || 999999999));
       if (sort === "sale_desc") filtered.sort((a, b) => (Number(b.Sale_Price) || 0) - (Number(a.Sale_Price) || 0));
 
@@ -359,7 +439,17 @@
       onLineChange();
     }
 
-    function formatPrice(rent, sale) {
+    function formatPrice(item) {
+      const rent = item.Rent_Price;
+      const sale = item.Sale_Price;
+      if (isRentedForSale(item)) {
+        let html = `<div class="text-emerald-600 font-bold text-lg">ขาย ฿${Number(sale).toLocaleString()}</div>`;
+        if (Number(rent) > 0) {
+          html += `<div class="text-xs text-slate-500">ค่าเช่าปัจจุบัน ฿${Number(rent).toLocaleString()}/เดือน</div>`;
+        }
+        return html;
+      }
+
       let html = "";
       if (Number(rent) > 0) html += `<div class="text-blue-600 font-bold text-lg">฿${Number(rent).toLocaleString()} <span class="text-xs font-normal text-slate-500">/เดือน</span></div>`;
       if (Number(sale) > 0) html += `<div class="text-emerald-600 font-bold text-base">ขาย ฿${Number(sale).toLocaleString()}</div>`;
@@ -369,13 +459,19 @@
     function buildMessengerLink(item) {
       const rawContact = item.Direct_contact || item.Contact_Line || "";
       const baseUrl = String(rawContact).trim() || DEFAULT_MESSENGER_URL;
-      const msg = encodeURIComponent(`สนใจห้องรหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`);
+      const rawMsg = isRentedForSale(item)
+        ? `สนใจซื้อห้อง (พร้อมผู้เช่า) รหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`
+        : `สนใจห้องรหัส ${item.ID || ""} โครงการ ${item.Project_Name || ""}`;
+      const msg = encodeURIComponent(rawMsg);
       const separator = baseUrl.includes("?") ? "&" : "?";
       return `${baseUrl}${separator}text=${msg}`;
     }
 
-    function getCardListingBadge(listingType) {
-      const normalized = String(listingType || "").trim();
+    function getCardListingBadge(item) {
+      if (isRentedForSale(item)) {
+        return `<span class="absolute top-3 right-3 bg-amber-600 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">ขายพร้อมผู้เช่า</span>`;
+      }
+      const normalized = String(item.Listing_Type || "").trim();
       if (normalized === "Sale & Rent" || normalized === "Rent & Sale") {
         return `<span class="absolute top-3 right-3 bg-purple-600 text-white text-xs px-2.5 py-1 rounded-md font-medium shadow-sm">${normalized}</span>`;
       }
@@ -428,16 +524,28 @@
 
       itemsToShow.forEach((item, idx) => {
         const img = item.Cover_Image || "https://via.placeholder.com/600x400?text=No+Image";
+        const rentedSale = isRentedForSale(item);
         const petBadge = item.Pet_Friendly === "ได้"
           ? `<span class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-medium">🐾 เลี้ยงสัตว์ได้</span>`
           : "";
+
+        let rentedSaleBanner = "";
+        if (rentedSale) {
+          const info = getRentedSaleContractInfo(item);
+          rentedSaleBanner = `
+            <div class="mb-3 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-xs font-medium flex flex-wrap items-center justify-between gap-1">
+              <span>⏳ ${info.badgeText}</span>
+              <span class="opacity-85 font-normal">ขายพร้อมสัญญาเช่า</span>
+            </div>
+          `;
+        }
 
         grid.innerHTML += `
           <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-slate-200 overflow-hidden flex flex-col">
             <div class="relative h-52 bg-slate-200 cursor-pointer" onclick="openModalByIndex(${idx})">
               <img src="${img}" alt="${item.Project_Name}" class="w-full h-full object-cover">
               <span class="absolute top-3 left-3 bg-slate-900/80 text-white text-xs px-2.5 py-1 rounded-md font-medium">${item.ID}</span>
-              ${getCardListingBadge(item.Listing_Type)}
+              ${getCardListingBadge(item)}
             </div>
             <div class="p-4 flex-1 flex flex-col justify-between">
               <div>
@@ -452,9 +560,10 @@
                   <span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">ชั้น ${item.Floor}</span>
                   ${petBadge}
                 </div>
+                ${rentedSaleBanner}
               </div>
               <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <div>${formatPrice(item.Rent_Price, item.Sale_Price)}</div>
+                <div>${formatPrice(item)}</div>
                 <button type="button" onclick="openModalByIndex(${idx})"
                   class="text-sm bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-lg font-medium">
                   ดูรายละเอียด
@@ -488,7 +597,11 @@
     }
 
     function openModal(item) {
-      document.getElementById("modalId").innerText = `รหัสทรัพย์: ${item.ID} | ${item.Listing_Type}`;
+      const rentedSale = isRentedForSale(item);
+      document.getElementById("modalId").innerText = rentedSale
+        ? `รหัสทรัพย์: ${item.ID} | ขายพร้อมผู้เช่า`
+        : `รหัสทรัพย์: ${item.ID} | ${item.Listing_Type}`;
+
       const gallery = item.Gallery_Images ? String(item.Gallery_Images).split(",").map(s => s.trim()).filter(Boolean) : [];
       const allImages = [item.Cover_Image, ...gallery].filter(Boolean);
 
@@ -509,10 +622,26 @@
         : "";
 
       const messengerUrl = buildMessengerLink(item);
+      let contractNoticeHtml = "";
+      if (rentedSale) {
+        const info = getRentedSaleContractInfo(item);
+        contractNoticeHtml = `
+          <div class="mb-5 p-3.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div class="font-medium">⏳ ขายพร้อมผู้เช่า: ${info.detailText}</div>
+            <div class="text-xs opacity-85">* รับค่าเช่าต่อเนื่องทันทีหลังโอนกรรมสิทธิ์</div>
+          </div>
+        `;
+      }
+
+      const ctaLabel = rentedSale
+        ? "💬 สนใจซื้อห้องนี้ (พร้อมผู้เช่า) ทักแชท Facebook"
+        : "💬 สนใจห้องนี้ ทักแชท Facebook";
 
       document.getElementById("modalContent").innerHTML = `
         <h2 class="text-2xl font-bold text-slate-800 mb-1">${item.Project_Name}</h2>
         <p class="text-sm text-slate-500 mb-4">โซน: ${item.Zone || "-"} | ใกล้: ${item.Station || "-"} (${item.Transit_Distance || "-"})</p>
+
+        ${contractNoticeHtml}
 
         <div class="mb-5">
           <img id="modalMainImage" src="${firstImg}" class="w-full h-72 sm:h-80 object-cover rounded-xl border bg-slate-100">
@@ -520,10 +649,10 @@
         </div>
 
         <div class="bg-slate-50 p-4 rounded-xl mb-5 flex flex-wrap justify-between items-center gap-4 border">
-          <div>${formatPrice(item.Rent_Price, item.Sale_Price)}</div>
+          <div>${formatPrice(item)}</div>
           <a href="${messengerUrl}" target="_blank" rel="noopener noreferrer"
             class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-lg shadow text-sm flex items-center gap-2">
-            💬 สนใจห้องนี้ ทักแชท Facebook
+            ${ctaLabel}
           </a>
         </div>
 
