@@ -2694,10 +2694,14 @@
         if (isRent) counts.ALL.rent++;
         if (isSale) counts.ALL.sale++;
 
+
         if (status === "Available") {
           counts.Available.total++;
           if (isRent) counts.Available.rent++;
-          if (isSale) counts.Available.sale++;
+        }
+
+        if (isSale && status !== "Sold") {
+          counts.Available.sale++;
         } else if (status === "Booked") {
           counts.Booked.total++;
           if (isRent) counts.Booked.rent++;
@@ -2713,7 +2717,7 @@
         const numEl = document.getElementById(numId);
         const subEl = document.getElementById(subId);
         if (numEl) numEl.innerText = data.total;
-        if (subEl) subEl.innerText = `เช่า ${data.rent} | ขาย ${data.sale} | รวม ${data.total}`;
+        if (subEl) subEl.innerText = `เช่า ${data.rent} | ขาย ${data.sale}`;
       };
 
       setCard("statTotalRooms", "statTotalRoomsSub", counts.ALL);
