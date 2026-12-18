@@ -598,8 +598,8 @@
         ? `<div class="flex gap-2 overflow-x-auto pb-2 mt-2">
             ${allImages.map((url, idx) => `
               <button type="button" onclick="selectPreviewImage('${url}', this)"
-                class="modal-thumb shrink-0 w-20 h-16 rounded-lg overflow-hidden border transition ${idx === 0 ? 'ring-2 ring-blue-600 opacity-100' : 'opacity-70 hover:opacity-100'}">
-                <img src="${url}" class="w-full h-full object-cover">
+                class="modal-thumb shrink-0 w-20 h-16 rounded-lg overflow-hidden border bg-slate-900 transition ${idx === 0 ? 'ring-2 ring-blue-600 opacity-100' : 'opacity-70 hover:opacity-100'}">
+                <img src="${url}" class="w-full h-full object-contain">
               </button>
             `).join("")}
            </div>`
@@ -636,7 +636,7 @@
         ${contractNoticeHtml}
 
         <div class="mb-5">
-          <img id="modalMainImage" src="${firstImg}" class="w-full h-72 sm:h-80 object-cover rounded-xl border bg-slate-100">
+          <img id="modalMainImage" src="${firstImg}" class="w-full h-80 sm:h-[420px] object-contain rounded-xl border bg-slate-900">
           ${thumbsHtml}
         </div>
 
